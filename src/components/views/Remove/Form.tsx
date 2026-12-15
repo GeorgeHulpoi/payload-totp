@@ -11,11 +11,12 @@ import OTPInput from '../../OTPInput/index.js'
 
 type Args = {
 	apiRoute: string
+	label: string
 	length?: number
 	serverURL: string
 }
 
-export default function OTPForm({ apiRoute, length, serverURL }: Args) {
+export default function OTPForm({ apiRoute, label, length, serverURL }: Args) {
 	const [isPending, setIsPending] = useState(false)
 	const form = useRef<HTMLFormElement>(null)
 
@@ -78,7 +79,13 @@ export default function OTPForm({ apiRoute, length, serverURL }: Args) {
 
 	return (
 		<form onSubmit={handleSubmit} ref={form}>
-			<OTPInput disabled={isPending} length={length} name="token" onFilled={onFilled} />
+			<OTPInput
+				disabled={isPending}
+				label={label}
+				length={length}
+				name="token"
+				onFilled={onFilled}
+			/>
 		</form>
 	)
 }

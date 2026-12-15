@@ -56,18 +56,19 @@ export const TOTPVerify: React.FC<Args> = (args) => {
 		redirect(url)
 	}
 
+	const enterCode = i18n
+		.t('totpPlugin:setup:enterCode')
+		.replace('{digits}', (pluginOptions.totp?.digits || 6).toString())
+
 	return (
 		<MinimalTemplate className={styles.root}>
 			<h1>{i18n.t('totpPlugin:verify:title')}</h1>
-			<p>
-				{i18n
-					.t('totpPlugin:setup:enterCode')
-					.replace('{digits}', (pluginOptions.totp?.digits || 6).toString())}
-			</p>
+			<p>{enterCode}</p>
 			<Form
 				adminRoute={adminRoute}
 				apiRoute={apiRoute}
 				back={(typeof back === 'string' && back) || undefined}
+				label={enterCode}
 				length={pluginOptions.totp?.digits}
 				serverURL={serverURL}
 			/>
