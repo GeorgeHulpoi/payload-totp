@@ -50,3 +50,8 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /tmp
+
+# Feature plans written by the plan-feature skill
+/.claude/plans/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
