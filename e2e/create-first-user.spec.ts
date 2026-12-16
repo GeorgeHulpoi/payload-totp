@@ -1,66 +1,34 @@
-import { expect, type Page } from '@playwright/test'
-import { test } from './fixtures'
+import { expect } from '@playwright/test'
 
-test.describe.configure({ mode: 'parallel' })
+import { test, useApp } from './fixtures'
+import { SETUP_URL } from './helpers/constants'
 
 test.describe('create first user', () => {
 	test.describe('forceSetup is false', () => {
-		test.describe.configure({ mode: 'serial' })
-
-		let page: Page
-		let teardown: VoidFunction
-		let baseURL: string
-
-		test.beforeAll(async ({ setup, browser }) => {
-			const setupResult = await setup()
-			teardown = setupResult.teardown
-			baseURL = setupResult.baseURL
-			page = await browser.newPage()
-		})
-
-		test.afterAll(async () => {
-			await teardown()
-			await page.close()
-		})
+		const app = useApp()
 
 		test('field should be not visible', async () => {
-			await expect(page.getByText('Authenticator app')).not.toBeVisible()
-			await expect(page.locator('css=#totp-ui-field')).not.toBeVisible()
+			await expect(app.page.getByText('Authenticator app')).not.toBeVisible()
+			await expect(app.totpField).not.toBeVisible()
 		})
 
-		test('should redirect to dashboard after signup', async ({ helpers }) => {
-			await helpers.createFirstUser({ page, baseURL })
-			await expect(page).toHaveTitle('Dashboard - Payload')
+		test('should redirect to dashboard after signup', async () => {
+			await app.createFirstUser()
+			await expect(app.page).toHaveTitle('Dashboard - Payload')
 		})
 	})
 
 	test.describe('forceSetup is true', () => {
-		test.describe.configure({ mode: 'serial' })
-
-		let page: Page
-		let teardown: VoidFunction
-		let baseURL: string
-
-		test.beforeAll(async ({ setup, browser }) => {
-			const setupResult = await setup({ forceSetup: true })
-			teardown = setupResult.teardown
-			baseURL = setupResult.baseURL
-			page = await browser.newPage()
-		})
-
-		test.afterAll(async () => {
-			await teardown()
-			await page.close()
-		})
+		const app = useApp({ forceSetup: true })
 
 		test('field should be not visible', async () => {
-			await expect(page.getByText('Authenticator app')).not.toBeVisible()
-			await expect(page.locator('css=#totp-ui-field')).not.toBeVisible()
+			await expect(app.page.getByText('Authenticator app')).not.toBeVisible()
+			await expect(app.totpField).not.toBeVisible()
 		})
 
-		test('should redirect to setup page after signup', async ({ helpers }) => {
-			await helpers.createFirstUser({ page, baseURL })
-			await expect(page).toHaveURL(/^(.*?)\/admin\/setup-totp(\?back=.*?)?$/g)
+		test('should redirect to setup page after signup', async () => {
+			await app.createFirstUser()
+			await expect(app.page).toHaveURL(SETUP_URL)
 		})
 	})
 })

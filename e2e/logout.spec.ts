@@ -1,34 +1,18 @@
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 
-import { test } from './fixtures'
-
-test.describe.configure({ mode: 'serial' })
+import { test, useApp } from './fixtures'
 
 test.describe('Log out', () => {
-	let page: Page
-	let teardown: VoidFunction
-	let baseURL: string
+	const app = useApp()
 
-	test.beforeAll(async ({ setup, browser, helpers }) => {
-		const setupResult = await setup()
-		teardown = setupResult.teardown
-		baseURL = setupResult.baseURL
-		page = await browser.newPage()
-		await helpers.createFirstUser({ page, baseURL })
-		await page.waitForURL(/^(.*?)\/admin$/g)
-		await helpers.setupTotp({ page, baseURL })
-		await page.goto(`${baseURL}/admin/account`)
+	test.beforeAll(async () => {
+		await app.signUp()
+		await app.setupTotp()
+		await app.page.goto('/admin/account')
 	})
 
-	test.afterAll(async () => {
-		await teardown()
-		await page.close()
-	})
-
-	test('should remove totp cookie', async ({ helpers }) => {
-		await helpers.logout({ page })
-		const cookies = await page.context().cookies()
-		const payloadTotpCookie = cookies.find((cookie) => cookie.name === 'payload-totp')
-		expect(payloadTotpCookie).toBeUndefined()
+	test('should remove totp cookie', async () => {
+		await app.logout()
+		expect(await app.totpCookie()).toBeUndefined()
 	})
 })

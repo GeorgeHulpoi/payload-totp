@@ -63,7 +63,9 @@ Components are referenced by path string (`payload-totp/rsc#TOTPSetup`) and must
 ## Tests
 
 - `test/` calls handlers, hooks and the plugin function directly with mocked `next/headers.js` and Payload objects; no database or server.
-- `e2e/` uses the worker-scoped `setup()` fixture (`e2e/fixtures.ts`), which starts an in-memory MongoDB and a dev server per call. Plugin options reach the server as environment variables read by `dev/payload.config.ts`, so testing a new option means adding it to `ISetupArgs`, the fixture's `env`, and the dev config.
+- `e2e/` specs call `useApp(options)` (`e2e/fixtures.ts`) at the top of a describe. It gives that describe its own dev server, database and page, and returns an `App` (`e2e/app.ts`) with the shared steps: `signUp`, `login`, `setupTotp`… Paths are relative to the server, so specs never build URLs. It also sets the describe's mode, so don't call `test.describe.configure` next to it.
+- Plugin options reach the server as environment variables read by `dev/payload.config.ts`, so testing a new option means adding it to `ServerOptions` and the `env` in `e2e/server.ts`, and to the dev config.
+- Don't add sleeps or typing delays to e2e steps; wait for what the page needs, as `typeCode` and the form checks in `App` do.
 - `dev/app/(payload)/admin2` and `api2` exist for the custom-routes spec.
 
 ## Conventions

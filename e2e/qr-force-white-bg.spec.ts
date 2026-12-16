@@ -1,35 +1,18 @@
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 
-import { test } from './fixtures'
-
-test.describe.configure({ mode: 'parallel' })
+import { test, useApp } from './fixtures'
 
 test.describe('forceWhiteBackgroundOnQrCode option', () => {
 	test.describe('when enabled', () => {
-		test.describe.configure({ mode: 'serial' })
+		const app = useApp({ forceWhiteBackgroundOnQrCode: true })
 
-		let page: Page
-		let teardown: VoidFunction
-		let baseURL: string
-
-		test.beforeAll(async ({ setup, browser, helpers }) => {
-			const setupResult = await setup({ forceWhiteBackgroundOnQrCode: true })
-			teardown = setupResult.teardown
-			baseURL = setupResult.baseURL
-			page = await browser.newPage()
-
-			await helpers.createFirstUser({ page, baseURL })
-			await page.waitForURL(/^(.*?)\/admin$/g)
-			await page.goto(`${baseURL}/admin/setup-totp`)
-		})
-
-		test.afterAll(async () => {
-			teardown()
-			await page.close()
+		test.beforeAll(async () => {
+			await app.signUp()
+			await app.page.goto('/admin/setup-totp')
 		})
 
 		test('QR image has forceWhiteBackground class', async () => {
-			const qrImg = page.getByAltText('2FA QR Code')
+			const qrImg = app.page.getByAltText('2FA QR Code')
 			await expect(qrImg).toBeVisible()
 
 			// CSS modules keep the local class name in the generated class
@@ -38,30 +21,15 @@ test.describe('forceWhiteBackgroundOnQrCode option', () => {
 	})
 
 	test.describe('when disabled (default)', () => {
-		test.describe.configure({ mode: 'serial' })
+		const app = useApp()
 
-		let page: Page
-		let teardown: VoidFunction
-		let baseURL: string
-
-		test.beforeAll(async ({ setup, browser, helpers }) => {
-			const setupResult = await setup()
-			teardown = setupResult.teardown
-			baseURL = setupResult.baseURL
-			page = await browser.newPage()
-
-			await helpers.createFirstUser({ page, baseURL })
-			await page.waitForURL(/^(.*?)\/admin$/g)
-			await page.goto(`${baseURL}/admin/setup-totp`)
-		})
-
-		test.afterAll(async () => {
-			teardown()
-			await page.close()
+		test.beforeAll(async () => {
+			await app.signUp()
+			await app.page.goto('/admin/setup-totp')
 		})
 
 		test('QR image does not have forceWhiteBackground class', async () => {
-			const qrImg = page.getByAltText('2FA QR Code')
+			const qrImg = app.page.getByAltText('2FA QR Code')
 			await expect(qrImg).toBeVisible()
 
 			const className = await qrImg.getAttribute('class')
