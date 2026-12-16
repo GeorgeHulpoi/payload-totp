@@ -8,7 +8,7 @@ import type {
 	UIField,
 } from 'payload'
 
-import type { PayloadTOTPConfig } from './types.js'
+import type { CanAdministrate, PayloadTOTPConfig } from './types.js'
 
 import { removeEndpointHandler } from './api/remove.js'
 import { setSecret } from './api/setSecret.js'
@@ -355,4 +355,4 @@ const payloadTotp =
 	}
 
 export { payloadTotp, totpAccess }
-export type { TotpAccessOptions }
+export type { CanAdministrate, TotpAccessOptions }

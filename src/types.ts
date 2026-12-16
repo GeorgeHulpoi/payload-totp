@@ -1,7 +1,21 @@
 import type { TOTP } from 'otpauth'
-import type { AuthStrategyResult, CollectionSlug } from 'payload'
+import type { AuthStrategyResult, CollectionSlug, PayloadRequest, TypedUser } from 'payload'
+
+/**
+ * Decides whether `user`, the logged-in user, may manage the TOTP of other users. Only
+ * `true` grants it: unlike an access function, it can't return a query.
+ */
+export type CanAdministrate = (args: {
+	req: PayloadRequest
+	user: TypedUser
+}) => boolean | Promise<boolean>
 
 export type PayloadTOTPConfig = {
+	/**
+	 * Names who may remove the TOTP of other users. It is only asked for users of `collection`
+	 * whose session has no code or setup still required. Left out, nobody can.
+	 */
+	canAdministrate?: CanAdministrate
 	collection: CollectionSlug
 	disableAccessWrapper?: boolean
 	disabled?: boolean
