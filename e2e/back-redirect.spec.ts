@@ -1,8 +1,6 @@
-import { type Page, expect } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
-import { test } from './fixtures'
-
-test.describe.configure({ mode: 'parallel' })
+import { test, useApp } from './fixtures'
 
 /**
  * The verify and setup forms used to call `location.replace(back)` with `back` straight
@@ -11,6 +9,8 @@ test.describe.configure({ mode: 'parallel' })
  * origin as soon as a valid code was entered, and an absolute `back` was an open redirect.
  */
 const xss = 'javascript:alert(document.domain)'
+
+const verifyURL = (back: string) => `/admin/verify-totp?back=${encodeURIComponent(back)}`
 
 function recordDialogs(page: Page) {
 	const dialogs: string[] = []
@@ -24,135 +24,81 @@ function recordDialogs(page: Page) {
 }
 
 test.describe('back parameter on the verify view', () => {
-	// Each test logs in again, so they don't depend on one another; a failure restarts the
-	// worker and the next test gets a fresh server.
-	test.describe.configure({ mode: 'default' })
-
-	let page: Page
-	let teardown: VoidFunction
-	let baseURL: string
+	// Each test logs in again, so they don't depend on one another.
+	const app = useApp({}, { mode: 'default' })
 	let totpSecret: string
 	let dialogs: string[]
 
-	test.beforeAll(async ({ setup, browser, helpers }) => {
-		const setupResult = await setup()
-		teardown = setupResult.teardown
-		baseURL = setupResult.baseURL
-		page = await (await browser.newContext()).newPage()
-		dialogs = recordDialogs(page)
+	test.beforeAll(async () => {
+		dialogs = recordDialogs(app.page)
 
-		await helpers.createFirstUser({ page, baseURL })
-		await page.waitForURL(/^(.*?)\/admin$/g)
-		;({ totpSecret } = await helpers.setupTotp({ page, baseURL }))
+		await app.signUp()
+		totpSecret = await app.setupTotp()
 	})
 
-	test.beforeEach(() => {
+	test.beforeEach(async () => {
 		dialogs.length = 0
+
+		await app.logout()
+		await app.login()
 	})
 
-	test.afterAll(async () => {
-		await teardown()
-		await page.close()
-	})
+	test('does not run a javascript: back', async () => {
+		await app.page.goto(verifyURL(xss))
 
-	test('does not run a javascript: back', async ({ helpers }) => {
-		await helpers.logout({ page })
-		await helpers.login({ page, baseURL, email: 'human@domain.com', password: '123456' })
-		await page.waitForURL(/\/admin\/verify-totp/)
-		await page.goto(`${baseURL}/admin/verify-totp?back=${encodeURIComponent(xss)}`)
-
-		await helpers.promptTotp({ page, totpSecret })
+		await app.promptTotp(totpSecret)
 		expect(dialogs).toEqual([])
 	})
 
-	test('does not redirect to another site', async ({ helpers }) => {
-		await helpers.logout({ page })
-		await helpers.login({ page, baseURL, email: 'human@domain.com', password: '123456' })
-		await page.waitForURL(/\/admin\/verify-totp/)
-		await page.goto(
-			`${baseURL}/admin/verify-totp?back=${encodeURIComponent('https://example.invalid/')}`,
-		)
+	test('does not redirect to another site', async () => {
+		await app.page.goto(verifyURL('https://example.invalid/'))
 
-		await helpers.promptTotp({ page, totpSecret })
+		await app.promptTotp(totpSecret)
 	})
 
-	test('without a back goes to the admin root, not the previous page', async ({ helpers }) => {
-		await helpers.logout({ page })
-		await helpers.login({ page, baseURL, email: 'human@domain.com', password: '123456' })
-		await page.waitForURL(/\/admin\/verify-totp/)
-		await page.goto('about:blank')
-		await page.goto(`${baseURL}/admin/verify-totp`)
+	test('without a back goes to the admin root, not the previous page', async () => {
+		await app.page.goto('about:blank')
+		await app.page.goto('/admin/verify-totp')
 
-		await helpers.promptTotp({ page, totpSecret })
+		await app.promptTotp(totpSecret)
 	})
 
-	test('still returns to an admin page', async ({ helpers }) => {
-		await helpers.logout({ page })
-		await helpers.login({ page, baseURL, email: 'human@domain.com', password: '123456' })
-		await page.waitForURL(/\/admin\/verify-totp/)
-		await page.goto(
-			`${baseURL}/admin/verify-totp?back=${encodeURIComponent('/admin/account')}`,
-		)
+	test('still returns to an admin page', async () => {
+		await app.page.goto(verifyURL('/admin/account'))
 
-		await helpers.promptTotp({ page, totpSecret, expectedURL: `${baseURL}/admin/account` })
+		await app.promptTotp(totpSecret, { expectedURL: '/admin/account' })
 	})
 })
 
 test.describe('back parameter on the setup view', () => {
-	let page: Page
-	let teardown: VoidFunction
-	let baseURL: string
+	const app = useApp()
 
-	test.beforeAll(async ({ setup, browser, helpers }) => {
-		const setupResult = await setup()
-		teardown = setupResult.teardown
-		baseURL = setupResult.baseURL
-		page = await (await browser.newContext()).newPage()
-
-		await helpers.createFirstUser({ page, baseURL })
-		await page.waitForURL(/^(.*?)\/admin$/g)
+	test.beforeAll(async () => {
+		await app.signUp()
 	})
 
-	test.afterAll(async () => {
-		await teardown()
-		await page.close()
-	})
+	test('does not run a javascript: back', async () => {
+		const dialogs = recordDialogs(app.page)
 
-	test('does not run a javascript: back', async ({ helpers }) => {
-		const dialogs = recordDialogs(page)
-
-		await helpers.setupTotp({ page, baseURL, back: xss, expectedURL: `${baseURL}/admin` })
+		await app.setupTotp({ back: xss, expectedURL: '/admin' })
 
 		expect(dialogs).toEqual([])
 	})
 })
 
 test.describe('setup started from the account page', () => {
-	let page: Page
-	let teardown: VoidFunction
-	let baseURL: string
+	const app = useApp()
 
-	test.beforeAll(async ({ setup, browser, helpers }) => {
-		const setupResult = await setup()
-		teardown = setupResult.teardown
-		baseURL = setupResult.baseURL
-		page = await (await browser.newContext()).newPage()
-
-		await helpers.createFirstUser({ page, baseURL })
-		await page.waitForURL(/^(.*?)\/admin$/g)
+	test.beforeAll(async () => {
+		await app.signUp()
 	})
 
-	test.afterAll(async () => {
-		await teardown()
-		await page.close()
-	})
+	test('returns to the account page', async () => {
+		await app.page.goto('/admin/account')
+		await app.setupLink.click({ force: true })
+		await app.page.waitForURL(/\/admin\/setup-totp\?back=%2Fadmin%2Faccount$/)
 
-	test('returns to the account page', async ({ helpers }) => {
-		await page.goto(`${baseURL}/admin/account`)
-		await page.getByRole('link', { name: 'Setup' }).click({ force: true })
-		await page.waitForURL(/\/admin\/setup-totp\?back=%2Fadmin%2Faccount$/)
-
-		await helpers.enterSetupCode({ page })
-		await page.waitForURL(`${baseURL}/admin/account`)
+		await app.enterSetupCode()
+		await app.page.waitForURL('/admin/account')
 	})
 })

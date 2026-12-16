@@ -1,8 +1,6 @@
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 
-import { test } from './fixtures'
-
-test.describe.configure({ mode: 'parallel' })
+import { test, useApp } from './fixtures'
 
 /**
  * `disabled` used to be a no-op: declared on `PayloadTOTPConfig` and documented,
@@ -11,54 +9,36 @@ test.describe.configure({ mode: 'parallel' })
  * still landed on the setup page.
  */
 test.describe('disabled', () => {
-	test.describe.configure({ mode: 'serial' })
+	const app = useApp({ disabled: true, forceSetup: true })
 
-	let page: Page
-	let teardown: VoidFunction
-	let baseURL: string
+	test('should redirect to dashboard after signup, not to the setup page', async () => {
+		await app.createFirstUser()
 
-	test.beforeAll(async ({ setup, browser }) => {
-		const setupResult = await setup({ disabled: true, forceSetup: true })
-		teardown = setupResult.teardown
-		baseURL = setupResult.baseURL
-		page = await browser.newPage()
-	})
-
-	test.afterAll(async () => {
-		await teardown()
-		await page.close()
-	})
-
-	test('should redirect to dashboard after signup, not to the setup page', async ({
-		helpers,
-	}) => {
-		await helpers.createFirstUser({ page, baseURL })
-
-		await expect(page).toHaveTitle('Dashboard - Payload')
+		await expect(app.page).toHaveTitle('Dashboard - Payload')
 	})
 
 	test('field should be not visible on the account page', async () => {
-		await page.goto(`${baseURL}/admin/account`)
+		await app.page.goto('/admin/account')
 
-		await expect(page.getByText('Authenticator app')).not.toBeVisible()
-		await expect(page.locator('css=#totp-ui-field')).not.toBeVisible()
+		await expect(app.page.getByText('Authenticator app')).not.toBeVisible()
+		await expect(app.totpField).not.toBeVisible()
 	})
 
 	test('setup view should not be registered', async () => {
-		await page.goto(`${baseURL}/admin/setup-totp`)
+		await app.page.goto('/admin/setup-totp')
 
-		await expect(page.getByRole('button', { name: 'Add code manually' })).not.toBeVisible()
+		await expect(app.page.getByRole('button', { name: 'Add code manually' })).not.toBeVisible()
 	})
 
 	test('verify view should not be registered', async () => {
-		await page.goto(`${baseURL}/admin/verify-totp`)
+		await app.page.goto('/admin/verify-totp')
 
-		await expect(page.locator('css=input[type="text"]')).not.toBeVisible()
+		await expect(app.page.locator('css=input[type="text"]')).not.toBeVisible()
 	})
 
 	test('should stay signed in across a reload', async () => {
-		await page.goto(`${baseURL}/admin`)
+		await app.page.goto('/admin')
 
-		await expect(page).toHaveTitle('Dashboard - Payload')
+		await expect(app.page).toHaveTitle('Dashboard - Payload')
 	})
 })

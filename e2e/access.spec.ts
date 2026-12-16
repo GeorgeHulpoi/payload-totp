@@ -1,507 +1,138 @@
-import { type Page, expect } from '@playwright/test'
+import { type APIResponse, expect } from '@playwright/test'
 
-import { test } from './fixtures'
+import type { App } from './app'
+import { test, useApp } from './fixtures'
 
-test.describe.configure({ mode: 'parallel' })
+type Operation = 'create' | 'delete' | 'read' | 'update'
+type Access = Record<'authors' | 'posts' | 'settings', Operation[]>
+type Documents = { authorId: string; postId: string }
+
+/** `posts` and `settings` are publicly readable: their `read` opts out of the wrapper. */
+const PUBLIC_ONLY: Access = {
+	authors: [],
+	posts: ['read'],
+	settings: ['read'],
+}
+
+const EVERYTHING: Access = {
+	authors: ['read', 'create', 'update', 'delete'],
+	posts: ['create', 'read', 'update', 'delete'],
+	settings: ['read', 'update'],
+}
+
+/** Creates the author and the post the tests update and delete. */
+async function createDocuments(app: App): Promise<Documents> {
+	const author = await app.request.post('/api/authors', {
+		data: { firstname: 'George', lastname: 'Orwell' },
+	})
+	const post = await app.request.post('/api/posts', {
+		data: { title: 'A song of ice and fire', content: 'A story about dragons and kings' },
+	})
+
+	return {
+		authorId: (await author.json()).doc.id,
+		postId: (await post.json()).doc.id,
+	}
+}
+
+/** Tries every operation and expects those in `allowed` to succeed and the others to get a 403. */
+function testAccess(app: App, documents: () => Documents, allowed: Access) {
+	const author = { firstname: 'Ferdinand', lastname: 'de Saussure' }
+	const post = { title: 'Post title', content: 'Post content' }
+	const settings = { darkMode: false, maintenance: false }
+
+	const requests: Record<keyof Access, Partial<Record<Operation, () => Promise<APIResponse>>>> = {
+		authors: {
+			read: () => app.request.get('/api/authors'),
+			create: () => app.request.post('/api/authors', { data: author }),
+			update: () =>
+				app.request.patch(`/api/authors/${documents().authorId}`, { data: author }),
+			delete: () => app.request.delete(`/api/authors/${documents().authorId}`),
+		},
+		posts: {
+			create: () => app.request.post('/api/posts', { data: post }),
+			read: () => app.request.get('/api/posts'),
+			update: () => app.request.patch(`/api/posts/${documents().postId}`, { data: post }),
+			delete: () => app.request.delete(`/api/posts/${documents().postId}`),
+		},
+		settings: {
+			read: () => app.request.get('/api/globals/settings'),
+			update: () => app.request.post('/api/globals/settings', { data: settings }),
+		},
+	}
+
+	for (const resource of ['authors', 'posts', 'settings'] as const) {
+		test.describe(resource, () => {
+			for (const [operation, send] of Object.entries(requests[resource])) {
+				if (allowed[resource].includes(operation as Operation)) {
+					test(`should allow ${operation}`, async () => {
+						expect((await send()).status()).toBe(operation === 'create' ? 201 : 200)
+					})
+				} else {
+					test(`should forbid ${operation}`, async () => {
+						expect((await send()).status()).toBe(403)
+					})
+				}
+			}
+		})
+	}
+}
 
 test.describe('access', () => {
 	test.describe('default', () => {
-		test.describe.configure({ mode: 'serial' })
-
-		let page: Page
-		let teardown: VoidFunction
-		let baseURL: string
-		let authorId: string
-		let postId: string
+		const app = useApp({ forceSetup: true })
+		let documents: Documents
 		let totpSecret: string
 
-		test.beforeAll(async ({ setup, browser, helpers }) => {
-			const setupResult = await setup({ forceSetup: true })
-			teardown = setupResult.teardown
-			baseURL = setupResult.baseURL
-			const context = await browser.newContext()
-			page = await context.newPage()
-
-			await helpers.createFirstUser({ page, baseURL })
-			await page.waitForURL(/^(.*?)\/admin\/setup-totp(\?back=.*?)?$/g)
-			const totpResult = await helpers.setupTotp({ page, baseURL })
-			totpSecret = totpResult.totpSecret
-			await page.waitForURL(/^(.*?)\/admin$/g)
-
-			const authorsRes = await page.request.post(`${baseURL}/api/authors`, {
-				data: {
-					firstname: 'George',
-					lastname: 'Orwell',
-				},
-			})
-
-			const authorData = await authorsRes.json()
-			authorId = authorData.doc.id
-
-			const postRes = await page.request.post(`${baseURL}/api/posts`, {
-				data: {
-					title: 'A song of ice and fire',
-					content: 'A story about dragons and kings',
-				},
-			})
-			const postData = await postRes.json()
-			postId = postData.doc.id
-
-			await helpers.logout({ page })
+		test.beforeAll(async () => {
+			await app.signUp()
+			totpSecret = await app.setupTotp()
+			documents = await createDocuments(app)
+			await app.logout()
 		})
 
-		test.afterAll(async () => {
-			await teardown()
-			await page.close()
+		test.describe('guest', () => {
+			testAccess(app, () => documents, PUBLIC_ONLY)
 		})
-		;['guest', 'logged in (without TOTP)'].forEach((scenario) => {
-			test.describe(scenario, () => {
-				test.beforeAll(async ({ helpers }) => {
-					if (scenario === 'logged in (without TOTP)') {
-						await helpers.login({
-							page,
-							baseURL,
-							email: 'human@domain.com',
-							password: '123456',
-						})
-						await page.waitForURL(/^(.*?)\/admin\/verify-totp/g)
-					}
-				})
 
-				test.describe('authors', () => {
-					test('should forbid read', async () => {
-						const res = await page.request.get(`${baseURL}/api/authors`)
-						expect(res.ok()).toBeFalsy()
-						expect(res.status()).toBe(403)
-					})
-
-					test('should forbid create', async () => {
-						const res = await page.request.post(`${baseURL}/api/authors`, {
-							data: {
-								firstname: 'Ferdinand',
-								lastname: 'de Saussure	',
-							},
-						})
-						expect(res.ok()).toBeFalsy()
-						expect(res.status()).toBe(403)
-					})
-
-					test('should forbid update', async () => {
-						const res = await page.request.patch(`${baseURL}/api/authors/${authorId}`, {
-							data: {
-								firstname: 'Ferdinand',
-								lastname: 'de Saussure	',
-							},
-						})
-						expect(res.ok()).toBeFalsy()
-						expect(res.status()).toBe(403)
-					})
-
-					test('should forbid delete', async () => {
-						const res = await page.request.delete(`${baseURL}/api/authors/${authorId}`)
-						expect(res.ok()).toBeFalsy()
-						expect(res.status()).toBe(403)
-					})
-				})
-
-				test.describe('posts', () => {
-					test('should forbid create', async () => {
-						const res = await page.request.post(`${baseURL}/api/posts`, {
-							data: {
-								title: 'Post title',
-								content: 'Post content',
-							},
-						})
-						expect(res.ok()).toBeFalsy()
-						expect(res.status()).toBe(403)
-					})
-
-					test('should allow read', async () => {
-						const res = await page.request.get(`${baseURL}/api/posts`)
-						expect(res.ok()).toBeTruthy()
-						expect(res.status()).toBe(200)
-					})
-
-					test('should forbid update', async () => {
-						const res = await page.request.patch(`${baseURL}/api/posts/${postId}`, {
-							data: {
-								title: 'Post title',
-								content: 'Post content',
-							},
-						})
-						expect(res.ok()).toBeFalsy()
-						expect(res.status()).toBe(403)
-					})
-
-					test('should forbid delete', async () => {
-						const res = await page.request.delete(`${baseURL}/api/posts/${postId}`)
-						expect(res.ok()).toBeFalsy()
-						expect(res.status()).toBe(403)
-					})
-				})
-
-				test.describe('settings', () => {
-					test('should allow read', async () => {
-						const res = await page.request.get(`${baseURL}/api/globals/settings`)
-						expect(res.ok()).toBeTruthy()
-						expect(res.status()).toBe(200)
-					})
-
-					test('should forbid update', async () => {
-						const res = await page.request.post(`${baseURL}/api/globals/settings`, {
-							data: {
-								darkMode: false,
-								maintenance: false,
-							},
-						})
-						expect(res.ok()).toBeFalsy()
-						expect(res.status()).toBe(403)
-					})
-				})
+		test.describe('logged in (without TOTP)', () => {
+			test.beforeAll(async () => {
+				await app.login()
 			})
+
+			testAccess(app, () => documents, PUBLIC_ONLY)
 		})
 
 		test.describe('logged in (with TOTP)', () => {
-			test.beforeAll(async ({ helpers }) => {
-				await helpers.promptTotp({ page, totpSecret })
+			test.beforeAll(async () => {
+				await app.promptTotp(totpSecret)
 			})
 
-			test.describe('authors', () => {
-				test('should allow read', async () => {
-					const res = await page.request.get(`${baseURL}/api/authors`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should allow create', async () => {
-					const res = await page.request.post(`${baseURL}/api/authors`, {
-						data: {
-							firstname: 'Ferdinand',
-							lastname: 'de Saussure	',
-						},
-					})
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(201)
-				})
-
-				test('should allow update', async () => {
-					const res = await page.request.patch(`${baseURL}/api/authors/${authorId}`, {
-						data: {
-							firstname: 'Ferdinand',
-							lastname: 'de Saussure	',
-						},
-					})
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should allow delete', async () => {
-					const res = await page.request.delete(`${baseURL}/api/authors/${authorId}`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-			})
-
-			test.describe('posts', () => {
-				test('should allow create', async () => {
-					const res = await page.request.post(`${baseURL}/api/posts`, {
-						data: {
-							title: 'Post title',
-							content: 'Post content',
-						},
-					})
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(201)
-				})
-
-				test('should allow read', async () => {
-					const res = await page.request.get(`${baseURL}/api/posts`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should allow update', async () => {
-					const res = await page.request.patch(`${baseURL}/api/posts/${postId}`, {
-						data: {
-							title: 'Post title',
-							content: 'Post content',
-						},
-					})
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should allow delete', async () => {
-					const res = await page.request.delete(`${baseURL}/api/posts/${postId}`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-			})
-
-			test.describe('settings', () => {
-				test('should allow read', async () => {
-					const res = await page.request.get(`${baseURL}/api/globals/settings`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should allow update', async () => {
-					const res = await page.request.post(`${baseURL}/api/globals/settings`, {
-						data: {
-							darkMode: false,
-							maintenance: false,
-						},
-					})
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-			})
+			testAccess(app, () => documents, EVERYTHING)
 		})
 	})
 
 	test.describe('disableAccessWrapper global', () => {
-		test.describe.configure({ mode: 'serial' })
+		const app = useApp({ disableAccessWrapper: true, forceSetup: true })
+		let documents: Documents
 
-		let page: Page
-		let teardown: VoidFunction
-		let baseURL: string
-		let authorId: string
-		let postId: string
-
-		test.beforeAll(async ({ setup, browser, helpers }) => {
-			const setupResult = await setup({ forceSetup: true, disableAccessWrapper: true })
-			teardown = setupResult.teardown
-			baseURL = setupResult.baseURL
-			const context = await browser.newContext()
-			page = await context.newPage()
-
-			await helpers.createFirstUser({ page, baseURL })
-			await page.waitForURL(/^(.*?)\/admin\/setup-totp(\?back=.*?)?$/g)
-			await helpers.setupTotp({ page, baseURL })
-			await page.waitForURL(/^(.*?)\/admin$/g)
-
-			const authorsRes = await page.request.post(`${baseURL}/api/authors`, {
-				data: {
-					firstname: 'George',
-					lastname: 'Orwell',
-				},
-			})
-
-			const authorData = await authorsRes.json()
-			authorId = authorData.doc.id
-
-			const postRes = await page.request.post(`${baseURL}/api/posts`, {
-				data: {
-					title: 'A song of ice and fire',
-					content: 'A story about dragons and kings',
-				},
-			})
-			const postData = await postRes.json()
-			postId = postData.doc.id
-
-			await helpers.logout({ page })
-		})
-
-		test.afterAll(async () => {
-			await teardown()
-			await page.close()
+		test.beforeAll(async () => {
+			await app.signUp()
+			await app.setupTotp()
+			documents = await createDocuments(app)
+			await app.logout()
 		})
 
 		test.describe('guest', () => {
-			test.describe('authors', () => {
-				test('should forbid read', async () => {
-					const res = await page.request.get(`${baseURL}/api/authors`)
-					expect(res.ok()).toBeFalsy()
-					expect(res.status()).toBe(403)
-				})
-
-				test('should forbid create', async () => {
-					const res = await page.request.post(`${baseURL}/api/authors`, {
-						data: {
-							firstname: 'Ferdinand',
-							lastname: 'de Saussure	',
-						},
-					})
-					expect(res.ok()).toBeFalsy()
-					expect(res.status()).toBe(403)
-				})
-
-				test('should forbid update', async () => {
-					const res = await page.request.patch(`${baseURL}/api/authors/${authorId}`, {
-						data: {
-							firstname: 'Ferdinand',
-							lastname: 'de Saussure	',
-						},
-					})
-					expect(res.ok()).toBeFalsy()
-					expect(res.status()).toBe(403)
-				})
-
-				test('should forbid delete', async () => {
-					const res = await page.request.delete(`${baseURL}/api/authors/${authorId}`)
-					expect(res.ok()).toBeFalsy()
-					expect(res.status()).toBe(403)
-				})
-			})
-
-			test.describe('posts', () => {
-				test('should forbid create', async () => {
-					const res = await page.request.post(`${baseURL}/api/posts`, {
-						data: {
-							title: 'Post title',
-							content: 'Post content',
-						},
-					})
-					expect(res.ok()).toBeFalsy()
-					expect(res.status()).toBe(403)
-				})
-
-				test('should allow read', async () => {
-					const res = await page.request.get(`${baseURL}/api/posts`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should forbid update', async () => {
-					const res = await page.request.patch(`${baseURL}/api/posts/${postId}`, {
-						data: {
-							title: 'Post title',
-							content: 'Post content',
-						},
-					})
-					expect(res.ok()).toBeFalsy()
-					expect(res.status()).toBe(403)
-				})
-
-				test('should forbid delete', async () => {
-					const res = await page.request.delete(`${baseURL}/api/posts/${postId}`)
-					expect(res.ok()).toBeFalsy()
-					expect(res.status()).toBe(403)
-				})
-			})
-
-			test.describe('settings', () => {
-				test('should allow read', async () => {
-					const res = await page.request.get(`${baseURL}/api/globals/settings`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should forbid update', async () => {
-					const res = await page.request.post(`${baseURL}/api/globals/settings`, {
-						data: {
-							darkMode: false,
-							maintenance: false,
-						},
-					})
-					expect(res.ok()).toBeFalsy()
-					expect(res.status()).toBe(403)
-				})
-			})
+			testAccess(app, () => documents, PUBLIC_ONLY)
 		})
 
 		test.describe('logged in (without TOTP)', () => {
-			test.beforeAll(async ({ helpers }) => {
-				await helpers.login({
-					page,
-					baseURL,
-					email: 'human@domain.com',
-					password: '123456',
-				})
-
-				await page.waitForURL(/^(.*?)\/admin\/verify-totp/g)
+			test.beforeAll(async () => {
+				await app.login()
 			})
 
-			test.describe('authors', () => {
-				test('should allow read', async () => {
-					const res = await page.request.get(`${baseURL}/api/authors`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should allow create', async () => {
-					const res = await page.request.post(`${baseURL}/api/authors`, {
-						data: {
-							firstname: 'Ferdinand',
-							lastname: 'de Saussure	',
-						},
-					})
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(201)
-				})
-
-				test('should allow update', async () => {
-					const res = await page.request.patch(`${baseURL}/api/authors/${authorId}`, {
-						data: {
-							firstname: 'Ferdinand',
-							lastname: 'de Saussure	',
-						},
-					})
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should allow delete', async () => {
-					const res = await page.request.delete(`${baseURL}/api/authors/${authorId}`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-			})
-
-			test.describe('posts', () => {
-				test('should allow create', async () => {
-					const res = await page.request.post(`${baseURL}/api/posts`, {
-						data: {
-							title: 'Post title',
-							content: 'Post content',
-						},
-					})
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(201)
-				})
-
-				test('should allow read', async () => {
-					const res = await page.request.get(`${baseURL}/api/posts`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should allow update', async () => {
-					const res = await page.request.patch(`${baseURL}/api/posts/${postId}`, {
-						data: {
-							title: 'Post title',
-							content: 'Post content',
-						},
-					})
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should allow delete', async () => {
-					const res = await page.request.delete(`${baseURL}/api/posts/${postId}`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-			})
-
-			test.describe('settings', () => {
-				test('should allow read', async () => {
-					const res = await page.request.get(`${baseURL}/api/globals/settings`)
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-
-				test('should allow update', async () => {
-					const res = await page.request.post(`${baseURL}/api/globals/settings`, {
-						data: {
-							darkMode: false,
-							maintenance: false,
-						},
-					})
-					expect(res.ok()).toBeTruthy()
-					expect(res.status()).toBe(200)
-				})
-			})
+			testAccess(app, () => documents, EVERYTHING)
 		})
 	})
 })

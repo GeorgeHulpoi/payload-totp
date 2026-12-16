@@ -1,8 +1,7 @@
-import { type Page, expect } from '@playwright/test'
+import { expect } from '@playwright/test'
 
-import { test } from './fixtures'
-
-test.describe.configure({ mode: 'serial' })
+import { test, useApp } from './fixtures'
+import { DASHBOARD_URL } from './helpers/constants'
 
 test.describe(
 	'verify view with an already-verified session',
@@ -13,59 +12,35 @@ test.describe(
 		},
 	},
 	() => {
-		let page: Page
-		let teardown: VoidFunction
-		let baseURL: string
+		const app = useApp({ forceSetup: true })
 		let totpCookieValue: string
 
-		test.beforeAll(async ({ setup, browser, helpers }) => {
-			const setupResult = await setup({ forceSetup: true })
-			teardown = setupResult.teardown
-			baseURL = setupResult.baseURL
-			const context = await browser.newContext()
-			page = await context.newPage()
+		test.beforeAll(async () => {
+			await app.signUp()
+			await app.setupTotp()
 
-			await helpers.createFirstUser({ page, baseURL })
-			await page.waitForURL(/^(.*?)\/admin\/setup-totp(\?back=.*?)?$/g)
-			await helpers.setupTotp({ page, baseURL })
-			await page.waitForURL(/^(.*?)\/admin$/g)
-
-			totpCookieValue =
-				(await context.cookies()).find((cookie) => cookie.name === 'payload-totp')?.value ??
-				''
+			totpCookieValue = (await app.totpCookie())?.value ?? ''
 			expect(totpCookieValue).not.toEqual('')
 		})
 
-		test.afterAll(async () => {
-			await teardown()
-			await page.close()
-		})
-
 		test('should send a verified session back to the dashboard', async () => {
-			await page.goto(`${baseURL}/admin/verify-totp`)
-			await expect(page).toHaveURL(/^(.*?)\/admin$/g)
+			await app.page.goto('/admin/verify-totp')
+			await expect(app.page).toHaveURL(DASHBOARD_URL)
 		})
 
-		test('should send a session trusted by a surviving cookie back to the dashboard', async ({
-			helpers,
-		}) => {
+		test('should send a session trusted by a surviving cookie back to the dashboard', async () => {
 			// A "remember this device" setup keeps the TOTP cookie across logins, so the
 			// second factor is already satisfied by the time the verify view renders.
-			await page.goto(`${baseURL}/admin`)
-			await helpers.logout({ page })
-			await helpers.login({ page, baseURL, email: 'human@domain.com', password: '123456' })
-			await page.waitForURL(/^(.*?)\/admin\/verify-totp(\?back=.*?)?$/g)
+			await app.page.goto('/admin')
+			await app.logout()
+			await app.login()
 
-			await page.context().addCookies([
-				{
-					name: 'payload-totp',
-					url: baseURL,
-					value: totpCookieValue,
-				},
+			await app.context.addCookies([
+				{ name: 'payload-totp', url: app.baseURL, value: totpCookieValue },
 			])
 
-			await page.goto(`${baseURL}/admin/verify-totp`)
-			await expect(page).toHaveURL(/^(.*?)\/admin$/g)
+			await app.page.goto('/admin/verify-totp')
+			await expect(app.page).toHaveURL(DASHBOARD_URL)
 		})
 	},
 )

@@ -19,8 +19,8 @@ jobs:
           cache: 'pnpm'
     - name: Install dependencies
       run: pnpm install
-    - name: Install Playwright Browsers
-      run: pnpm exec playwright install --with-deps
+    - name: Install Playwright Browser
+      run: pnpm exec playwright install --with-deps chromium
     - name: Build plugin
       run: pnpm build
     - name: Build dev
