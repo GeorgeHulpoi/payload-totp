@@ -53,3 +53,5 @@ node_modules/
 
 # Feature plans written by the plan-feature skill
 /.claude/plans/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
