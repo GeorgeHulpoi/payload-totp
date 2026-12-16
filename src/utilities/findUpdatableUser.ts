@@ -59,7 +59,9 @@ export async function findUpdatableUser({
 		req,
 		where: combineQueries({ id: { equals: id } }, access),
 	})
-	const user = docs[0] as undefined | UpdatableUser
+	// Through `unknown`: the document is typed after the app's collections, which the plugin
+	// cannot know.
+	const user = docs[0] as unknown as undefined | UpdatableUser
 
 	return user && { id: user.id, hasTotp: Boolean(user.hasTotp) }
 }

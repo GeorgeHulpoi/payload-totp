@@ -40,6 +40,7 @@ Invariants to keep:
 - The cookie must never name the TOTP strategy as `originalStrategy`; it would recurse until the heap is exhausted. When the current strategy is already `totp`, use `resolveOriginalStrategy`.
 - The refresh hook only renews an existing valid cookie (`readTotpCookie`). Writing one otherwise would grant verified status without a code.
 - The endpoints must reject users of other auth collections, because secrets are looked up by `user.id` in `pluginOptions.collection` and IDs can collide.
+- Another user's TOTP is only touched after both `isAdministrator` and `findUpdatableUser`. Decide "is this me" on the ID of the document found, not on the one in the request: databases match some IDs case-insensitively.
 
 ### Config wiring (`src/index.ts`)
 

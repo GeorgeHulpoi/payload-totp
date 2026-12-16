@@ -11,6 +11,7 @@ import type {
 import type { CanAdministrate, PayloadTOTPConfig } from './types.js'
 
 import { removeEndpointHandler } from './api/remove.js'
+import { removeFromUserHandler } from './api/removeFromUser.js'
 import { setSecret } from './api/setSecret.js'
 import { verifyToken } from './api/verifyToken.js'
 import { deleteCookieAfterLogout } from './hooks/deleteCookieAfterLogout.js'
@@ -21,6 +22,7 @@ import { i18n } from './i18n/index.js'
 import { strategy } from './strategy.js'
 import { totpAccess, type TotpAccessOptions } from './totpAccess.js'
 import { totpAttemptsCollection } from './utilities/codeAttempts.js'
+import { isAdministrator } from './utilities/isAdministrator.js'
 
 const collectionOperations = [
 	'create',
@@ -277,8 +279,10 @@ const payloadTotp =
 									name: 'hasTotp',
 									type: 'checkbox',
 									access: {
-										read: ({ data, req: { user } }) =>
-											data && user && data?.id === user?.id,
+										// Their own document first, so `canAdministrate` is not called for it.
+										read: ({ data, req }) =>
+											(data && req.user && data.id === req.user.id) ||
+											isAdministrator({ pluginOptions, req }),
 									},
 									admin: {
 										disableBulkEdit: true,
@@ -336,6 +340,15 @@ const payloadTotp =
 					method: 'post',
 					path: '/remove-totp',
 				},
+				...(pluginOptions.canAdministrate
+					? [
+							{
+								handler: removeFromUserHandler(pluginOptions),
+								method: 'post' as const,
+								path: '/remove-totp/:id',
+							},
+						]
+					: []),
 			],
 			globals: [
 				...(config.globals || []).map((global) => {

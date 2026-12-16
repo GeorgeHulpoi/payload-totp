@@ -22,6 +22,7 @@ This plugin enhances security by wrapping the existing access controls under a T
 - Compatible with API key authentication.
 - Works with any authentication strategy supported by PayloadCMS.
 - Locks the account after too many wrong codes, with the collection's login lockout settings.
+- Lets the administrators you choose remove the TOTP of a user who lost their device.
 
 ## Installation
 Install the plugin using any JavaScript package manager like [pnpm](https://pnpm.io/), [npm](https://npmjs.com/), or [Yarn](https://yarnpkg.com/):
@@ -115,6 +116,56 @@ Access left unwrapped (`disableAccessWrapper`, `custom.totp.disableAccessWrapper
 ```ts
 read: totpAccess(readAccess, { allowOwnDocumentDuringSetup: true }),
 ```
+
+### `canAdministrate`
+
+By default, users can only manage their own TOTP, and removing it takes a code, so someone who loses their phone is locked out. This function names who may remove the TOTP of other users:
+
+```ts
+payloadTotp({
+	collection: 'users',
+	canAdministrate: ({ user }) => user.role === 'admin',
+})
+```
+
+It receives `req` and the logged-in `user`, and may be async. Only `true` grants it: unlike an access function, it can't return a query.
+
+Administrators remove a user's TOTP with a `POST` to `/api/remove-totp/<user ID>`, without a body:
+
+```ts
+const res = await fetch(`/api/remove-totp/${id}`, { credentials: 'include', method: 'POST' })
+const { message, ok } = await res.json()
+```
+
+It answers `{ ok: true }`, or `{ ok: false, message }` when it is refused, both with status 200. An unknown ID and a user they may not update are refused with the same message. The user's count of wrong codes and their lock on codes are cleared too. A lock on the password login stays, also when wrong codes caused it; lift it with **Force Unlock**.
+
+Besides `true` from the function, an administrator needs:
+
+- an account in the TOTP `collection`;
+- a session with no code or setup still required, also with `disableAccessWrapper`. API keys work;
+- the collection's own `update` access to that user, so an administrator limited to one tenant stays limited to it.
+
+They can't use it on themselves: removing your own TOTP still takes your own code, and stays impossible with `forceSetup`. Administrators can also read the `hasTotp` field of other users over REST and GraphQL, which is hidden from everyone else.
+
+Before you turn it on:
+
+- Protect what the function relies on. If users can change their own `role`, they can make themselves administrators, so restrict it with field access:
+
+	```ts
+	{
+		name: 'role',
+		type: 'select',
+		access: {
+			create: ({ req: { user } }) => user?.role === 'admin',
+			update: ({ req: { user } }) => user?.role === 'admin',
+		},
+		options: ['admin', 'editor'],
+	}
+	```
+
+- Keep it cheap. It runs for every user document that someone else reads, because of `hasTotp`.
+- After a removal, only the password protects the account. With `forceSetup`, whoever logs in next sets TOTP up, so tell the user to do it right away.
+- Sessions of that user that are already verified stay valid until they expire.
 
 ### `disableAccessWrapper`
 
