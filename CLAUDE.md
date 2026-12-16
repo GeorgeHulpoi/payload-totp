@@ -25,6 +25,8 @@ pnpm e2e:test e2e/setup-totp.spec.ts             # one spec
 
 The e2e tests run the **production build** of the dev app (`pnpm dev:start`), so rerun `pnpm dev:build` after any change in `src/` or `dev/`. First run also needs `pnpm exec playwright install`.
 
+A `Stop` hook (`.claude/hooks/verify.sh`) runs lint, the type check and jest when `src/`, `test/` or the tooling config changed, and blocks finishing while they fail. It does not run e2e: run the relevant spec yourself after changing UI or auth flows.
+
 CI runs lint, jest and e2e on pull requests. Creating a GitHub release publishes to npm.
 
 ## Architecture
