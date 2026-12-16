@@ -130,7 +130,9 @@ payloadTotp({
 
 It receives `req` and the logged-in `user`, and may be async. Only `true` grants it: unlike an access function, it can't return a query.
 
-Administrators remove a user's TOTP with a `POST` to `/api/remove-totp/<user ID>`, without a body:
+In the admin panel, administrators see the "Authenticator app" field on the edit view of other users too, with a "Configured" badge for those who have TOTP, and a "Remove" button that asks for confirmation. The button is only there when they may remove it.
+
+Over the API, it is a `POST` to `/api/remove-totp/<user ID>`, without a body:
 
 ```ts
 const res = await fetch(`/api/remove-totp/${id}`, { credentials: 'include', method: 'POST' })
@@ -294,6 +296,8 @@ Now, when you log out and log back in, you'll be prompted to enter your TOTP PIN
 ![login_video](https://github.com/user-attachments/assets/432941af-1cd4-4321-b2c5-0cb41bde90de)
 
 After entering the correct PIN, you'll be redirected to the main dashboard page.
+
+If a user loses their device, an administrator named by [`canAdministrate`](#canadministrate) can open that user in the dashboard and click "Remove" in the "Authenticator app" field. After confirming, the user logs in with only their password and can set TOTP up again, or has to with `forceSetup`.
 
 ## License
 
