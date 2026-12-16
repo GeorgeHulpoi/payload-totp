@@ -10,6 +10,10 @@ type I18n = {
 			alreadySet: string
 		}
 		fieldDescription: string
+		removeFromUser: {
+			description: string
+			title: string
+		}
 		setup: {
 			addCodeManually: string
 			button: string

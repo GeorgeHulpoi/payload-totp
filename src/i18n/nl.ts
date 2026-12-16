@@ -9,6 +9,11 @@ export const nl: CustomTranslationsObject = {
         },
         fieldDescription:
             'Gebruik een authenticator app of browserextensie om tweefactorauthenticatiecodes te krijgen wanneer daarom wordt gevraagd.',
+        removeFromUser: {
+            description:
+                '{{user}} wordt niet meer om een code gevraagd en moet de authenticator app opnieuw instellen om tweefactorauthenticatie te gebruiken.',
+            title: 'Tweefactorauthenticatie verwijderen',
+        },
         setup: {
             addCodeManually: 'Code handmatig toevoegen',
             button: 'Instellen',

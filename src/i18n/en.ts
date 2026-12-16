@@ -9,6 +9,11 @@ export const en: CustomTranslationsObject = {
         },
         fieldDescription:
             'Use an authentication app or browser extension to get two-factor authentication codes when prompted.',
+        removeFromUser: {
+            description:
+                '{{user}} will no longer be asked for a code, and will have to set up their authenticator app again to use two-factor authentication.',
+            title: 'Remove two-factor authentication',
+        },
         setup: {
             addCodeManually: 'Add code manually',
             button: 'Setup',

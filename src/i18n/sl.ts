@@ -9,6 +9,11 @@ export const sl: CustomTranslationsObject = {
         },
         fieldDescription:
             'Uporabite aplikacijo za avtentikacijo ali razširitev brskalnika za pridobivanje dvočlenih avtentikacijskih kod, ko vas sistem za to zaprosi.',
+        removeFromUser: {
+            description:
+                'Od uporabnika {{user}} se ne bo več zahtevala koda, za uporabo dvočlene avtentikacije pa bo treba znova nastaviti aplikacijo za avtentikacijo.',
+            title: 'Odstranitev dvočlene avtentikacije',
+        },
         setup: {
             addCodeManually: 'Dodaj kodo ročno',
             button: 'Nastavi',

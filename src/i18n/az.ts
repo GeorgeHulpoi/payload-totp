@@ -9,6 +9,11 @@ export const az: CustomTranslationsObject = {
         },
         fieldDescription:
             'Tələb olunduqda iki faktorlu autentifikasiya kodlarını almaq üçün autentifikasiya tətbiqi və ya brauzer genişlənməsindən istifadə edin.',
+        removeFromUser: {
+            description:
+                '{{user}} istifadəçisindən artıq kod tələb olunmayacaq. İki faktorlu autentifikasiyadan istifadə etmək üçün o, autentifikasiya tətbiqini yenidən quraşdırmalı olacaq.',
+            title: 'İki Faktorlu Autentifikasiyanın Silinməsi',
+        },
         setup: {
             addCodeManually: 'Kodu manual əlavə et',
             button: 'Quraşdır',
