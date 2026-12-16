@@ -1,6 +1,48 @@
 {
   "version": 1,
   "skills": {
+    "next-bundle-optimizer": {
+      "source": "vercel/next.js",
+      "sourceType": "github",
+      "skillPath": "skills/next-bundle-optimizer/SKILL.md",
+      "computedHash": "443d5bd9c73f95ff21df1ecd519c3dc7c3440c02e6d7822620040e0e618968dd"
+    },
+    "next-cache-components-adoption": {
+      "source": "vercel/next.js",
+      "sourceType": "github",
+      "skillPath": "skills/next-cache-components-adoption/SKILL.md",
+      "computedHash": "7db12a1004471bd760fd907dee2d91fc9a8c9e01e57e3c58bd510c7a93afa118"
+    },
+    "next-cache-components-optimizer": {
+      "source": "vercel/next.js",
+      "sourceType": "github",
+      "skillPath": "skills/next-cache-components-optimizer/SKILL.md",
+      "computedHash": "5ba84c870ce81c55a8c1b0e45b008c039fda0dfbd5e2e1e7782f2902d3827d51"
+    },
+    "next-dev-loop": {
+      "source": "vercel/next.js",
+      "sourceType": "github",
+      "skillPath": "skills/next-dev-loop/SKILL.md",
+      "computedHash": "b79b6739d6f9dd99b7dfed1f8b10d5036868e0f49b69c0d4531d3be4152ea330"
+    },
+    "next-partial-prefetching-adoption": {
+      "source": "vercel/next.js",
+      "sourceType": "github",
+      "skillPath": "skills/next-partial-prefetching-adoption/SKILL.md",
+      "computedHash": "61439d724e154f2c55c697c186bb70ae1d24a7aecde0baf7da45973d0c41e878"
+    },
+    "next-partial-prefetching-optimizer": {
+      "source": "vercel/next.js",
+      "sourceType": "github",
+      "skillPath": "skills/next-partial-prefetching-optimizer/SKILL.md",
+      "computedHash": "91179fe2934e633aec17d1e8f3aa6b7392e5c8ea2045f7000e27f0670ebcf473"
+    },
+    "next-performance": {
+      "source": "vercel/next.js",
+      "sourceType": "github",
+      "skillPath": "skills/next-performance/SKILL.md",
+      "computedHash": "fc8d90e3880f130af65f341c05abfc43995ec285bcf51e01449200c22de42787"
+    },
     "payload": {
       "source": "payloadcms/skills",
       "sourceType": "github",
