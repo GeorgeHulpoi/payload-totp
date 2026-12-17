@@ -15,7 +15,7 @@ pnpm lint                     # eslint ./src only (lint:fix to fix)
 pnpm dev:generate-types       # after changing dev collections/globals
 pnpm dev:generate-importmap   # after adding/renaming components referenced by path string
 
-pnpm test                                        # jest, matches *int.spec.ts
+pnpm test                                        # jest, matches test/**/*.spec.ts
 pnpm test test/getSafeBackURL.int.spec.ts        # one file
 pnpm test -t "name"                              # by test name
 

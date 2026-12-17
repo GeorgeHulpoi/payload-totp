@@ -107,7 +107,10 @@ function wrapPayloadCollections(payload: Payload, pluginOptions: PayloadTOTPConf
 	}
 
 	for (const global of config.globals) {
-		if (global.slug === 'payload-jobs-stats') {
+		// Generated types list only the app's own globals, not the ones Payload adds.
+		const slug: string = global.slug
+
+		if (slug === 'payload-jobs-stats') {
 			global.access = wrapAccess(pluginOptions, global, globalOperations)
 		}
 	}

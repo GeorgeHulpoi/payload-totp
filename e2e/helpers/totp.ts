@@ -4,7 +4,7 @@ import { Secret, TOTP } from 'otpauth'
 import { ADMIN } from './constants'
 
 /** Same settings as the plugin. The label is for the authenticator app; codes ignore it. */
-export const totpFor = (totpSecret: string) =>
+const totpFor = (totpSecret: string) =>
 	new TOTP({
 		algorithm: 'SHA1',
 		digits: 6,
@@ -15,6 +15,24 @@ export const totpFor = (totpSecret: string) =>
 	})
 
 export const generateCode = (totpSecret: string) => totpFor(totpSecret).generate()
+
+/** A code outside the steps the endpoints accept, now and for the next few minutes. */
+export function wrongCode(totpSecret: string) {
+	const totp = totpFor(totpSecret)
+	const accepted = new Set<string>()
+
+	for (let step = -2; step <= 10; step++) {
+		accepted.add(totp.generate({ timestamp: Date.now() + step * 30_000 }))
+	}
+
+	let code = 0
+
+	while (accepted.has(code.toString().padStart(6, '0'))) {
+		code++
+	}
+
+	return code.toString().padStart(6, '0')
+}
 
 /**
  * Types a code one key at a time, and checks that the input moves the focus along.
