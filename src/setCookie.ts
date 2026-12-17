@@ -9,6 +9,7 @@ import { TOTP_STRATEGY_NAME } from './constants.js'
 type Args = {
 	authConfig: Omit<IncomingAuthType, 'cookies'> & Required<Pick<IncomingAuthType, 'cookies'>>
 	cookiePrefix: string
+	enrollment: string
 	originalStrategy?: string
 	secret: string
 	user: AuthenticatedUser
@@ -17,6 +18,7 @@ type Args = {
 export async function setCookie({
 	authConfig,
 	cookiePrefix,
+	enrollment,
 	originalStrategy,
 	secret,
 	user,
@@ -32,6 +34,7 @@ export async function setCookie({
 
 	const token = jwt.sign(
 		{
+			enrollment,
 			originalStrategy: originalStrategyName,
 			userId: user.id,
 		} satisfies TotpTokenPayload,

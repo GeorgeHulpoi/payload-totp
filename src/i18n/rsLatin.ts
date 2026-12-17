@@ -9,6 +9,11 @@ export const rsLatin: CustomTranslationsObject = {
         },
         fieldDescription:
             'Koristite aplikaciju za autentifikaciju ili proširenje pregledača da biste dobili kodove za dvofaktorsku autentifikaciju kada budete upitani.',
+        removeFromUser: {
+            description:
+                'Od korisnika {{user}} se više neće tražiti kod, a za korišćenje dvofaktorske autentifikacije moraće ponovo da podesi aplikaciju za autentifikaciju.',
+            title: 'Uklanjanje dvofaktorske autentifikacije',
+        },
         setup: {
             addCodeManually: 'Dodaj kod ručno',
             button: 'Podešavanje',

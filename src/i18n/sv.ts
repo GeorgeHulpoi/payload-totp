@@ -9,6 +9,11 @@ export const sv: CustomTranslationsObject = {
         },
         fieldDescription:
             'Använd en autentiseringsapp eller webbläsartillägg för att få tvåfaktorsautentiseringskoder när du uppmanas.',
+        removeFromUser: {
+            description:
+                '{{user}} kommer inte längre att bli ombedd att ange en kod och måste konfigurera sin autentiseringsapp igen för att använda tvåfaktorsautentisering.',
+            title: 'Ta bort tvåfaktorsautentisering',
+        },
         setup: {
             addCodeManually: 'Lägg till kod manuellt',
             button: 'Konfigurera',

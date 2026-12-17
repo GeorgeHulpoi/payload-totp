@@ -9,6 +9,11 @@ export const cs: CustomTranslationsObject = {
         },
         fieldDescription:
             'Použijte autentizační aplikaci nebo rozšíření prohlížeče pro získání dvoufaktorových autentizačních kódů při výzvě.',
+        removeFromUser: {
+            description:
+                'Uživatel {{user}} již nebude vyzván k zadání kódu a pro používání dvoufaktorové autentizace si bude muset autentizační aplikaci nastavit znovu.',
+            title: 'Odstranění dvoufaktorové autentizace',
+        },
         setup: {
             addCodeManually: 'Přidat kód ručně',
             button: 'Nastavit',

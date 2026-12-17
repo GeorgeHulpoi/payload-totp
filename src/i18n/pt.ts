@@ -9,6 +9,11 @@ export const pt: CustomTranslationsObject = {
         },
         fieldDescription:
             'Use um aplicativo de autenticação ou extensão do navegador para obter códigos de autenticação de dois fatores quando solicitado.',
+        removeFromUser: {
+            description:
+                'Não será mais solicitado um código a {{user}}, que precisará configurar novamente o aplicativo autenticador para usar a autenticação de dois fatores.',
+            title: 'Remover Autenticação de Dois Fatores',
+        },
         setup: {
             addCodeManually: 'Adicionar código manualmente',
             button: 'Configurar',

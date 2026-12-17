@@ -9,6 +9,11 @@ export const zh: CustomTranslationsObject = {
         },
         fieldDescription:
             '在需要时使用身份验证应用或浏览器扩展获取双因素认证码。',
+        removeFromUser: {
+            description:
+                '系统将不再要求 {{user}} 输入验证码。如需使用双因素身份验证，该用户必须重新设置身份验证器应用。',
+            title: '移除双因素身份验证',
+        },
         setup: {
             addCodeManually: '手动添加代码',
             button: '设置',

@@ -9,6 +9,11 @@ export const nb: CustomTranslationsObject = {
         },
         fieldDescription:
             'Bruk en autentiseringsapp eller nettleserutvidelse for å få tofaktorautentiseringskoder når du blir bedt om det.',
+        removeFromUser: {
+            description:
+                '{{user}} vil ikke lenger bli bedt om en kode, og må konfigurere autentiseringsappen sin på nytt for å bruke tofaktorautentisering.',
+            title: 'Fjern tofaktorautentisering',
+        },
         setup: {
             addCodeManually: 'Legg til kode manuelt',
             button: 'Konfigurer',

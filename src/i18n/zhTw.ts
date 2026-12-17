@@ -9,6 +9,11 @@ export const zhTw: CustomTranslationsObject = {
         },
         fieldDescription:
             '在需要時使用驗證器應用程式或瀏覽器擴充功能來獲取雙因素驗證碼。',
+        removeFromUser: {
+            description:
+                '系統將不再要求 {{user}} 輸入驗證碼。如需使用雙因素驗證，該使用者必須重新設定驗證器應用程式。',
+            title: '移除雙因素驗證',
+        },
         setup: {
             addCodeManually: '手動新增驗證碼',
             button: '設定',

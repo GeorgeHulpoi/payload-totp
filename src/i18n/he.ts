@@ -9,6 +9,11 @@ export const he: CustomTranslationsObject = {
         },
         fieldDescription:
             'השתמש באפליקציית אימות או תוסף דפדפן לקבלת קודי אימות דו-שלבי כשתתבקש.',
+        removeFromUser: {
+            description:
+                'לא יידרש יותר קוד מ-{{user}}, ויהיה צורך להגדיר מחדש את אפליקציית האימות כדי להשתמש באימות דו-שלבי.',
+            title: 'הסרת אימות דו-שלבי',
+        },
         setup: {
             addCodeManually: 'הוסף קוד ידנית',
             button: 'הגדר',

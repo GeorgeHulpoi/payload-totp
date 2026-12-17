@@ -22,6 +22,7 @@ This plugin enhances security by wrapping the existing access controls under a T
 - Compatible with API key authentication.
 - Works with any authentication strategy supported by PayloadCMS.
 - Locks the account after too many wrong codes, with the collection's login lockout settings.
+- Lets the administrators you choose remove the TOTP of a user who lost their device.
 
 ## Installation
 Install the plugin using any JavaScript package manager like [pnpm](https://pnpm.io/), [npm](https://npmjs.com/), or [Yarn](https://yarnpkg.com/):
@@ -82,6 +83,8 @@ __Next.js 15__: the `proxy.ts` convention was introduced in Next.js 16. On Next.
 
 The `collection` property specifies which collection with `auth` enabled should have TOTP protection. Currently, the plugin supports TOTP for a single collection at a time.
 
+Drafts (`versions.drafts`) are not supported on this collection: changes to a user's TOTP can publish a draft of that user, and a removed TOTP can come back from one.
+
 ### `disabled`
 
 Allows you to conditionally disable the plugin based on runtime conditions.
@@ -115,6 +118,60 @@ Access left unwrapped (`disableAccessWrapper`, `custom.totp.disableAccessWrapper
 ```ts
 read: totpAccess(readAccess, { allowOwnDocumentDuringSetup: true }),
 ```
+
+### `canAdministrate`
+
+By default, users can only manage their own TOTP, and removing it takes a code, so someone who loses their phone is locked out. This function names who may remove the TOTP of other users:
+
+```ts
+payloadTotp({
+	collection: 'users',
+	canAdministrate: ({ user }) => user.role === 'admin',
+})
+```
+
+It receives `req` and the logged-in `user`, and may be async. Only `true` grants it: unlike an access function, it can't return a query.
+
+In the admin panel, administrators see the "Authenticator app" field on the edit view of other users too, with a "Configured" badge for those who have TOTP, and a "Remove" button that asks for confirmation. The button is only there when they may remove it.
+
+Over the API, it is a `POST` to `/api/remove-totp/<user ID>`, without a body:
+
+```ts
+const res = await fetch(`/api/remove-totp/${id}`, { credentials: 'include', method: 'POST' })
+const { message, ok } = await res.json()
+```
+
+It answers `{ ok: true }`, or `{ ok: false, message }` when it is refused, both with status 200. An unknown ID and a user they may not update are refused with the same message. The user's count of wrong codes and their lock on codes are cleared too. A lock on the password login stays, also when wrong codes caused it; lift it with **Force Unlock**.
+
+Besides `true` from the function, an administrator needs:
+
+- an account in the TOTP `collection`;
+- a session with no code or setup still required, also with `disableAccessWrapper`. API keys work;
+- the collection's own `update` access to that user, so an administrator limited to one tenant stays limited to it.
+
+They can't use it on themselves: removing your own TOTP still takes your own code, and stays impossible with `forceSetup`. Administrators can also read the `hasTotp` field of other users over REST and GraphQL, which is hidden from everyone else.
+
+Before you turn it on:
+
+- Protect what the function relies on. If users can change their own `role`, they can make themselves administrators, so restrict it with field access:
+
+	```ts
+	{
+		name: 'role',
+		type: 'select',
+		access: {
+			create: ({ req: { user } }) => user?.role === 'admin',
+			update: ({ req: { user } }) => user?.role === 'admin',
+		},
+		options: ['admin', 'editor'],
+	}
+	```
+
+- Keep it cheap. It runs for every user document that someone else reads, because of `hasTotp`.
+- Without `forceSetup`, an administrator who has not set TOTP up needs only their password to remove everyone else's. Turn it on, or also check `user.hasTotp` in the function.
+- After a removal, only the password protects the account. With `forceSetup`, whoever logs in next, or is still logged in, sets TOTP up, so tell the user to do it right away.
+- A removal doesn't log the user out, but none of their sessions count as verified any more. Once they have set TOTP up again, each of them asks for a code.
+- Only `totpSecret` is written, straight to the database, so that a field that is no longer valid can't keep the user locked out. The collection's hooks don't run and no version is saved.
 
 ### `disableAccessWrapper`
 
@@ -243,6 +300,8 @@ Now, when you log out and log back in, you'll be prompted to enter your TOTP PIN
 ![login_video](https://github.com/user-attachments/assets/432941af-1cd4-4321-b2c5-0cb41bde90de)
 
 After entering the correct PIN, you'll be redirected to the main dashboard page.
+
+If a user loses their device, an administrator named by [`canAdministrate`](#canadministrate) can open that user in the dashboard and click "Remove" in the "Authenticator app" field. After confirming, the user logs in with only their password and can set TOTP up again, or has to with `forceSetup`.
 
 ## License
 
