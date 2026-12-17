@@ -40,17 +40,15 @@ export function removeFromUserHandler(pluginOptions: PayloadTOTPConfig) {
 		}
 
 		if (target.hasTotp) {
-			// With `req`, the project's own hooks see who removed it.
-			await payload.update({
+			// Not `payload.update`: it validates the whole user, so a field that is no longer valid,
+			// which the user can't fix while locked out, would refuse the removal.
+			await payload.db.updateOne({
 				id: target.id,
 				collection,
-				data: {
-					totpSecret: null,
-				},
-				overrideAccess: true,
+				data: { totpSecret: null },
 				req,
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			} as any) // TODO: Report this to Payload
+				returning: false,
+			})
 		}
 
 		// Also without TOTP, so a call that failed halfway can be repeated.

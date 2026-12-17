@@ -42,6 +42,8 @@ export type UserWithTotp = {
 } & AuthenticatedUser
 
 export type TotpTokenPayload = {
+	/** Names the secret it was issued for, see `getEnrollment`. */
+	enrollment: string
 	originalStrategy: string
 	userId: number | string
 }

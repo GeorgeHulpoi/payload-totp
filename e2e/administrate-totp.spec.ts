@@ -148,6 +148,28 @@ test.describe('administrate totp', () => {
 			expect((await me(app.request)).strategy).toBe('totp')
 		})
 
+		test('should ask sessions verified before the removal for a code of the new TOTP', async () => {
+			const user = userNamed('lost-laptop')
+			const { id, api: laptop } = await createEnrolledUser(app, user)
+			expect((await me(laptop)).strategy).toBe('totp')
+
+			expect(await removeFrom(app.request, id)).toEqual({ ok: true })
+			expect((await me(laptop)).strategy).toBe('local-jwt')
+
+			const totpSecret = await enroll(await logIn(app, user))
+			expect((await laptop.get('/api/authors')).status()).toBe(403)
+
+			// Neither does a refresh bring it back.
+			expect((await laptop.post('/api/users/refresh-token')).ok()).toBeTruthy()
+			expect((await laptop.get('/api/authors')).status()).toBe(403)
+
+			const token = generateCode(totpSecret)
+			expect(await okBody(await laptop.post('/api/verify-totp', { data: { token } }))).toEqual({
+				ok: true,
+			})
+			expect((await laptop.get('/api/authors')).status()).toBe(200)
+		})
+
 		test('should accept the API key of an administrator', async () => {
 			const { id } = await createEnrolledUser(app, userNamed('api-key'))
 			const apiKey = randomUUID()
@@ -328,20 +350,26 @@ test.describe('administrate totp', () => {
 		test.describe('forceSetup is true', () => {
 			const app = useApp({ administrator: ADMIN.email, forceSetup: true })
 
-			let colleagueID: string
+			let colleague: Awaited<ReturnType<typeof createEnrolledUser>>
 
 			test.beforeAll(async () => {
 				await app.signUp()
 				await app.setupTotp()
-				colleagueID = (await createEnrolledUser(app, COLLEAGUE)).id
+				colleague = await createEnrolledUser(app, COLLEAGUE)
 			})
 
 			test('should remove TOTP once confirmed', async () => {
-				await openDialog(app, colleagueID)
+				expect((await colleague.api.get('/api/authors')).status()).toBe(200)
+
+				await openDialog(app, colleague.id)
 				await confirmRemoval(app)
 
 				await expect(badge(app)).not.toBeVisible()
-				expect(await hasTotp(app, colleagueID)).toBe(false)
+				expect(await hasTotp(app, colleague.id)).toBe(false)
+			})
+
+			test('should then hold back the session that was verified', async () => {
+				expect((await colleague.api.get('/api/authors')).status()).toBe(403)
 			})
 
 			test('should then have the user set TOTP up again', async () => {

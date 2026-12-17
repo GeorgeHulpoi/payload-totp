@@ -6,6 +6,7 @@ import { cookies } from 'next/headers.js'
 import type { AuthenticatedUser, TotpTokenPayload } from '../types.js'
 
 import { TOTP_STRATEGY_NAME } from '../constants.js'
+import { isCurrentEnrollment } from './enrollment.js'
 
 type Args = {
 	payload: Payload
@@ -14,8 +15,9 @@ type Args = {
 
 /**
  * Reads the TOTP cookie of the current request, returning its payload only when it
- * can be trusted: signed with the current secret, issued for this user, and naming
- * a strategy other than the TOTP strategy itself. Anything else yields `undefined`.
+ * can be trusted: signed with the current secret, issued for this user and the TOTP they
+ * have now, and naming a strategy other than the TOTP strategy itself. Anything else yields
+ * `undefined`.
  */
 export async function readTotpCookie({
 	payload,
@@ -40,7 +42,7 @@ export async function readTotpCookie({
 		return undefined
 	}
 
-	const { originalStrategy, userId } = decoded
+	const { enrollment, originalStrategy, userId } = decoded
 
 	if (typeof userId !== 'number' && typeof userId !== 'string') {
 		return undefined
@@ -56,5 +58,9 @@ export async function readTotpCookie({
 		return undefined
 	}
 
-	return { originalStrategy, userId }
+	if (!enrollment || !(await isCurrentEnrollment({ enrollment, payload, user }))) {
+		return undefined
+	}
+
+	return { enrollment, originalStrategy, userId }
 }

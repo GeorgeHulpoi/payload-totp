@@ -17,7 +17,7 @@ import { isAdministrator } from '../src/utilities/isAdministrator'
 const REFUSED = { message: 'error:notAllowedToPerformAction', ok: false }
 
 const admin = { id: 'admin-1', collection: 'users' }
-const payload = { update: jest.fn() }
+const payload = { db: { updateOne: jest.fn() }, update: jest.fn() }
 
 const request = (id: string, user: null | object = admin) =>
 	({
@@ -31,12 +31,13 @@ const remove = async (req: PayloadRequest, options: { forceSetup?: boolean } = {
 	(await removeFromUserHandler({ collection: 'users', ...options })(req)).json()
 
 const expectNothingWritten = () => {
-	expect(payload.update).not.toHaveBeenCalled()
+	expect(payload.db.updateOne).not.toHaveBeenCalled()
 	expect(resetCodeAttempts).not.toHaveBeenCalled()
 }
 
 /** An administrator, and a user who has TOTP and whom they may update. */
 beforeEach(() => {
+	payload.db.updateOne.mockReset()
 	payload.update.mockReset()
 	jest.mocked(resetCodeAttempts).mockReset()
 	jest.mocked(isAdministrator).mockReset().mockResolvedValue(true)
@@ -48,15 +49,22 @@ describe('removeFromUserHandler', () => {
 		const req = request('user-1')
 
 		expect(await remove(req, { forceSetup })).toEqual({ ok: true })
-		expect(payload.update).toHaveBeenCalledTimes(1)
-		expect(payload.update).toHaveBeenCalledWith({
+		expect(payload.db.updateOne).toHaveBeenCalledTimes(1)
+		expect(payload.db.updateOne).toHaveBeenCalledWith({
 			id: 'user-1',
 			collection: 'users',
 			data: { totpSecret: null },
-			overrideAccess: true,
-			// The project's own hooks see who removed it.
 			req,
+			returning: false,
 		})
+	})
+
+	// `payload.update` validates the whole user, so a field that became required after they were
+	// created would keep them locked out.
+	test('removes the secret of a user whose other fields are not valid', async () => {
+		payload.update.mockRejectedValue(new Error('The following field is invalid: Department'))
+
+		expect(await remove(request('user-1'))).toEqual({ ok: true })
 	})
 
 	test('clears the count of wrong codes', async () => {
@@ -70,7 +78,7 @@ describe('removeFromUserHandler', () => {
 		jest.mocked(findUpdatableUser).mockResolvedValue({ id: 'user-1', hasTotp: false })
 
 		expect(await remove(request('user-1'))).toEqual({ ok: true })
-		expect(payload.update).not.toHaveBeenCalled()
+		expect(payload.db.updateOne).not.toHaveBeenCalled()
 		expect(resetCodeAttempts).toHaveBeenCalledWith(payload, 'user-1')
 	})
 

@@ -83,6 +83,8 @@ __Next.js 15__: the `proxy.ts` convention was introduced in Next.js 16. On Next.
 
 The `collection` property specifies which collection with `auth` enabled should have TOTP protection. Currently, the plugin supports TOTP for a single collection at a time.
 
+Drafts (`versions.drafts`) are not supported on this collection: changes to a user's TOTP can publish a draft of that user, and a removed TOTP can come back from one.
+
 ### `disabled`
 
 Allows you to conditionally disable the plugin based on runtime conditions.
@@ -166,8 +168,10 @@ Before you turn it on:
 	```
 
 - Keep it cheap. It runs for every user document that someone else reads, because of `hasTotp`.
-- After a removal, only the password protects the account. With `forceSetup`, whoever logs in next sets TOTP up, so tell the user to do it right away.
-- Sessions of that user that are already verified stay valid until they expire.
+- Without `forceSetup`, an administrator who has not set TOTP up needs only their password to remove everyone else's. Turn it on, or also check `user.hasTotp` in the function.
+- After a removal, only the password protects the account. With `forceSetup`, whoever logs in next, or is still logged in, sets TOTP up, so tell the user to do it right away.
+- A removal doesn't log the user out, but none of their sessions count as verified any more. Once they have set TOTP up again, each of them asks for a code.
+- Only `totpSecret` is written, straight to the database, so that a field that is no longer valid can't keep the user locked out. The collection's hooks don't run and no version is saved.
 
 ### `disableAccessWrapper`
 
