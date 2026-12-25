@@ -11,12 +11,13 @@ import styles from './index.module.scss'
 
 type Args = {
 	disabled?: boolean
+	label: string
 	length?: number
 	name?: string
 	onFilled?: (value: string) => void
 }
 
-export default function OTPInput({ name, disabled, length = 6, onFilled }: Args) {
+export default function OTPInput({ name, disabled, label, length = 6, onFilled }: Args) {
 	const inputs = useRef<HTMLInputElement[]>(Array(length).fill(null))
 	const hiddenInput = useRef<HTMLInputElement>(null)
 	const isFilled = hiddenInput.current?.value.length === length
@@ -203,8 +204,8 @@ export default function OTPInput({ name, disabled, length = 6, onFilled }: Args)
 
 	return (
 		<>
-			{/* eslint-disable-next-line jsx-a11y/control-has-associated-label */}
 			<input
+				aria-label={label}
 				autoComplete="one-time-code"
 				inputMode="numeric"
 				name={name}
@@ -221,10 +222,14 @@ export default function OTPInput({ name, disabled, length = 6, onFilled }: Args)
 					width: '1px',
 				}}
 			/>
-			<div className={cn(styles.root, disabled && styles.disabled)}>
+			<div
+				aria-label={label}
+				className={cn(styles.root, disabled && styles.disabled)}
+				role="group"
+			>
 				{Array.from({ length }, (_, index) => index).map((i) => (
-					// eslint-disable-next-line jsx-a11y/control-has-associated-label
 					<input
+						aria-label={`${i + 1} / ${length}`}
 						// eslint-disable-next-line jsx-a11y/no-autofocus
 						autoFocus={i === 0}
 						// Tell 1password to ignore this input

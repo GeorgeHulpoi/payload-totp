@@ -28,15 +28,20 @@ export const Remove: React.FC<Args> = (args) => {
 		pluginOptions,
 	} = args
 
+	const enterCode = i18n
+		.t('totpPlugin:setup:enterCode')
+		.replace('{digits}', (pluginOptions.totp?.digits || 6).toString())
+
 	return (
 		<MinimalTemplate className={styles.root}>
 			<h1>{i18n.t('totpPlugin:verify:title')}</h1>
-			<p>
-				{i18n
-					.t('totpPlugin:setup:enterCode')
-					.replace('{digits}', (pluginOptions.totp?.digits || 6).toString())}
-			</p>
-			<Form apiRoute={apiRoute} length={pluginOptions.totp?.digits} serverURL={serverURL} />
+			<p>{enterCode}</p>
+			<Form
+				apiRoute={apiRoute}
+				label={enterCode}
+				length={pluginOptions.totp?.digits}
+				serverURL={serverURL}
+			/>
 		</MinimalTemplate>
 	)
 }

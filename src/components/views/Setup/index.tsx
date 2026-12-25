@@ -74,6 +74,10 @@ export const TOTPSetup: React.FC<Args> = (args) => {
 		secret,
 	})
 
+	const enterCode = i18n
+		.t('totpPlugin:setup:enterCode')
+		.replace('{digits}', (pluginOptions.totp?.digits || 6).toString())
+
 	return (
 		<MinimalTemplate className={styles.root}>
 			<h1>{i18n.t('totpPlugin:setup:title')}</h1>
@@ -90,15 +94,12 @@ export const TOTPSetup: React.FC<Args> = (args) => {
 				<ShowSecret i18n={i18n} secret={secret.base32} />
 			</div>
 			<div className={styles.code}>
-				<p>
-					{i18n
-						.t('totpPlugin:setup:enterCode')
-						.replace('{digits}', (pluginOptions.totp?.digits || 6).toString())}
-				</p>
+				<p>{enterCode}</p>
 				<Form
 					adminRoute={adminRoute}
 					apiRoute={apiRoute}
 					back={(typeof back === 'string' && back) || undefined}
+					label={enterCode}
 					length={pluginOptions.totp?.digits}
 					secret={secret.base32}
 					serverURL={serverURL}

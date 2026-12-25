@@ -14,11 +14,12 @@ type Args = {
 	adminRoute: string
 	apiRoute: string
 	back?: string
+	label: string
 	length?: number
 	serverURL: string
 }
 
-export default function OTPForm({ adminRoute, apiRoute, back, length, serverURL }: Args) {
+export default function OTPForm({ adminRoute, apiRoute, back, label, length, serverURL }: Args) {
 	const [isPending, setIsPending] = useState(false)
 	const form = useRef<HTMLFormElement>(null)
 
@@ -84,7 +85,13 @@ export default function OTPForm({ adminRoute, apiRoute, back, length, serverURL 
 
 	return (
 		<form onSubmit={handleSubmit} ref={form}>
-			<OTPInput disabled={isPending} length={length} name="token" onFilled={onFilled} />
+			<OTPInput
+				disabled={isPending}
+				label={label}
+				length={length}
+				name="token"
+				onFilled={onFilled}
+			/>
 		</form>
 	)
 }

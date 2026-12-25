@@ -22,7 +22,7 @@
 }
 
 .status {
-	color: var(--theme-success-500);
+	color: var(--theme-success-550);
 	border: 1px solid currentColor;
 	border-radius: 2em;
 	display: inline-block;
