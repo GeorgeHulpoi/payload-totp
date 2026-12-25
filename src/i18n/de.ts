@@ -9,6 +9,11 @@ export const de: CustomTranslationsObject = {
         },
         fieldDescription:
             'Verwenden Sie eine Authentifizierungs-App oder Browser-Erweiterung, um bei Aufforderung Codes für die Zwei-Faktor-Authentifizierung zu erhalten.',
+        removeFromUser: {
+            description:
+                '{{user}} wird nicht mehr nach einem Code gefragt und muss die Authentifizierungs-App erneut einrichten, um die Zwei-Faktor-Authentifizierung zu verwenden.',
+            title: 'Zwei-Faktor-Authentifizierung entfernen',
+        },
         setup: {
             addCodeManually: 'Code manuell hinzufügen',
             button: 'Einrichten',

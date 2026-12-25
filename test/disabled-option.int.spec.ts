@@ -129,6 +129,16 @@ describe('disabled: true', () => {
 		expect(config.endpoints ?? []).toHaveLength(0)
 	})
 
+	test('does not register the endpoint of canAdministrate either', () => {
+		const config = payloadTotp({
+			canAdministrate: () => true,
+			collection: 'users',
+			disabled: true,
+		})(buildConfig())
+
+		expect(config.endpoints ?? []).toHaveLength(0)
+	})
+
 	test('does not add an onInit', () => {
 		const config = payloadTotp({ collection: 'users', disabled: true })(buildConfig())
 
@@ -203,6 +213,20 @@ describe('disabled: false', () => {
 			expect.arrayContaining(['SetupTOTP', 'VerifyTOTP']),
 		)
 		expect(config.endpoints).toHaveLength(3)
+	})
+
+	test('registers the endpoint that removes the TOTP of others only with canAdministrate', () => {
+		const pathsWith = (options: object) =>
+			payloadTotp({ collection: 'users', ...options })(buildConfig()).endpoints!.map(
+				({ method, path }) => `${method} ${path}`,
+			)
+		const defaults = pathsWith({})
+
+		expect(defaults).not.toContain('post /remove-totp/:id')
+		expect(pathsWith({ canAdministrate: () => true })).toEqual([
+			...defaults,
+			'post /remove-totp/:id',
+		])
 	})
 })
 

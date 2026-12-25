@@ -8,6 +8,7 @@ import type { PayloadTOTPConfig, UserWithTotp } from '../types.js'
 
 import { setCookie } from '../setCookie.js'
 import { countCodeAttempt } from '../utilities/codeAttempts.js'
+import { getEnrollment } from '../utilities/enrollment.js'
 import { getTotpSecret } from '../utilities/getTotpSecret.js'
 import { resolveOriginalStrategy } from '../utilities/resolveOriginalStrategy.js'
 
@@ -84,6 +85,7 @@ export function verifyToken(pluginOptions: PayloadTOTPConfig) {
 		await setCookie({
 			authConfig: collection.config.auth,
 			cookiePrefix: payload.config.cookiePrefix,
+			enrollment: getEnrollment(totpSecret!, payload.secret),
 			originalStrategy: await resolveOriginalStrategy({ payload, user }),
 			secret: payload.secret,
 			user,

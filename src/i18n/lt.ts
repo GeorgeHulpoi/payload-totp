@@ -9,6 +9,11 @@ export const lt: CustomTranslationsObject = {
         },
         fieldDescription:
             'Naudokite autentifikacijos programą arba naršyklės plėtinį, kad gautumėte dviejų faktorių autentifikacijos kodus, kai būsite paprašytas.',
+        removeFromUser: {
+            description:
+                'Vartotojo {{user}} nebebus prašoma įvesti kodo, o norint naudoti dviejų faktorių autentifikaciją reikės iš naujo nustatyti autentifikacijos programą.',
+            title: 'Dviejų faktorių autentifikacijos pašalinimas',
+        },
         setup: {
             addCodeManually: 'Pridėti kodą rankiniu būdu',
             button: 'Nustatyti',

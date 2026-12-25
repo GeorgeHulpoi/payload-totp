@@ -9,6 +9,11 @@ export const vi: CustomTranslationsObject = {
         },
         fieldDescription:
             'Sử dụng ứng dụng xác thực hoặc tiện ích mở rộng trình duyệt để nhận mã xác thực hai yếu tố khi được yêu cầu.',
+        removeFromUser: {
+            description:
+                '{{user}} sẽ không còn được yêu cầu nhập mã và sẽ phải thiết lập lại ứng dụng xác thực để sử dụng xác thực hai yếu tố.',
+            title: 'Xóa Xác thực Hai Yếu tố',
+        },
         setup: {
             addCodeManually: 'Thêm mã thủ công',
             button: 'Thiết lập',

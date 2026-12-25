@@ -9,6 +9,11 @@ export const ar: CustomTranslationsObject = {
         },
         fieldDescription:
             'استخدم تطبيق مصادقة أو إضافة متصفح للحصول على رموز المصادقة الثنائية عند الطلب.',
+        removeFromUser: {
+            description:
+                'لن يُطلب رمز من {{user}} بعد الآن، وسيلزم إعداد تطبيق المصادقة مرة أخرى لاستخدام المصادقة الثنائية.',
+            title: 'إزالة المصادقة الثنائية',
+        },
         setup: {
             addCodeManually: 'إضافة الرمز يدوياً',
             button: 'إعداد',

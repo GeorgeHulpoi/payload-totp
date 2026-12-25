@@ -8,9 +8,10 @@ import type {
 	UIField,
 } from 'payload'
 
-import type { PayloadTOTPConfig } from './types.js'
+import type { CanAdministrate, PayloadTOTPConfig } from './types.js'
 
 import { removeEndpointHandler } from './api/remove.js'
+import { removeFromUserHandler } from './api/removeFromUser.js'
 import { setSecret } from './api/setSecret.js'
 import { verifyToken } from './api/verifyToken.js'
 import { deleteCookieAfterLogout } from './hooks/deleteCookieAfterLogout.js'
@@ -21,6 +22,7 @@ import { i18n } from './i18n/index.js'
 import { strategy } from './strategy.js'
 import { totpAccess, type TotpAccessOptions } from './totpAccess.js'
 import { totpAttemptsCollection } from './utilities/codeAttempts.js'
+import { isAdministrator } from './utilities/isAdministrator.js'
 
 const collectionOperations = [
 	'create',
@@ -105,7 +107,10 @@ function wrapPayloadCollections(payload: Payload, pluginOptions: PayloadTOTPConf
 	}
 
 	for (const global of config.globals) {
-		if (global.slug === 'payload-jobs-stats') {
+		// Generated types list only the app's own globals, not the ones Payload adds.
+		const slug: string = global.slug
+
+		if (slug === 'payload-jobs-stats') {
 			global.access = wrapAccess(pluginOptions, global, globalOperations)
 		}
 	}
@@ -277,8 +282,10 @@ const payloadTotp =
 									name: 'hasTotp',
 									type: 'checkbox',
 									access: {
-										read: ({ data, req: { user } }) =>
-											data && user && data?.id === user?.id,
+										// Their own document first, so `canAdministrate` is not called for it.
+										read: ({ data, req }) =>
+											(data && req.user && data.id === req.user.id) ||
+											isAdministrator({ pluginOptions, req }),
 									},
 									admin: {
 										disableBulkEdit: true,
@@ -336,6 +343,15 @@ const payloadTotp =
 					method: 'post',
 					path: '/remove-totp',
 				},
+				...(pluginOptions.canAdministrate
+					? [
+							{
+								handler: removeFromUserHandler(pluginOptions),
+								method: 'post' as const,
+								path: '/remove-totp/:id',
+							},
+						]
+					: []),
 			],
 			globals: [
 				...(config.globals || []).map((global) => {
@@ -355,4 +371,4 @@ const payloadTotp =
 	}
 
 export { payloadTotp, totpAccess }
-export type { TotpAccessOptions }
+export type { CanAdministrate, TotpAccessOptions }

@@ -6,6 +6,7 @@ import { cookies } from 'next/headers.js'
 import type { TotpTokenPayload } from './types.js'
 
 import { TOTP_STRATEGY_NAME } from './constants.js'
+import { isCurrentEnrollment } from './utilities/enrollment.js'
 
 export const strategy: AuthStrategy = {
 	name: TOTP_STRATEGY_NAME,
@@ -20,12 +21,15 @@ export const strategy: AuthStrategy = {
 			}
 		}
 
+		// Missing from the cookies of earlier versions.
+		let enrollment: string | undefined
 		let userId: number | string
 		let originalStrategyName: string
 
 		try {
 			const result = jwt.verify(token.value, payload.secret) as TotpTokenPayload
 
+			enrollment = result.enrollment
 			userId = result.userId
 			originalStrategyName = result.originalStrategy
 		} catch (err) {
@@ -58,12 +62,12 @@ export const strategy: AuthStrategy = {
 			}
 		}
 
-		const originalStrategyResult = await originalStrategy.authenticate(args)
+		const { user } = await originalStrategy.authenticate(args)
 
-		if (originalStrategyResult.user?.id === userId) {
+		if (user?.id === userId && (await isCurrentEnrollment({ enrollment, payload, user }))) {
 			return {
 				user: {
-					...originalStrategyResult.user,
+					...user,
 					_strategy: 'totp',
 				},
 			}
