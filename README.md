@@ -287,6 +287,8 @@ Now, when you log out and log back in, you'll be prompted to enter your TOTP PIN
 
 After entering the correct PIN, you'll be redirected to the main dashboard page.
 
+A code verifies only the session it was entered in. Once that session ends, by logging out or because Payload revoked it, its `<cookiePrefix>-totp` cookie is worthless, and the next login asks for a new code. If your collection has `auth.useSessions: false`, there is no session to tie the cookie to, so a copy of it keeps working together with the password after the user logs out.
+
 If a user loses their device, an administrator named by [`canAdministrate`](#canadministrate) can open that user in the dashboard and click "Remove" in the "Authenticator app" field. After confirming, the user logs in with only their password and can set TOTP up again, or has to with `forceSetup`.
 
 ## License

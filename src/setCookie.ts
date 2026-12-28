@@ -36,6 +36,7 @@ export async function setCookie({
 		{
 			enrollment,
 			originalStrategy: originalStrategyName,
+			sid: user._sid,
 			userId: user.id,
 		} satisfies TotpTokenPayload,
 		secret,
