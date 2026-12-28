@@ -1,7 +1,7 @@
-import type { Payload, PayloadRequest, TypedUser } from 'payload'
+import type { CollectionSlug, Payload, PayloadRequest, TypedUser } from 'payload'
 
 type Args = {
-	collection: string
+	collection: CollectionSlug
 	payload: Payload
 	/**
 	 * The request to read within. Pass it from a hook that runs inside an operation's
