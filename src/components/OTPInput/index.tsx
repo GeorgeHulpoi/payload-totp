@@ -122,6 +122,9 @@ export default function OTPInput({ name, disabled, label, length = 6, onFilled }
 
 					break
 
+				case 'Tab':
+					break
+
 				default:
 					if (!isNumericKey) {
 						event.preventDefault()
