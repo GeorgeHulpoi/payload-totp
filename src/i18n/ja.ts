@@ -9,6 +9,11 @@ export const ja: CustomTranslationsObject = {
         },
         fieldDescription:
             'プロンプトが表示されたときに、認証アプリまたはブラウザ拡張機能を使用して二要素認証コードを取得してください。',
+        removeFromUser: {
+            description:
+                '{{user}} は今後コードの入力を求められなくなります。二要素認証を使用するには、認証アプリをもう一度設定する必要があります。',
+            title: '二要素認証の削除',
+        },
         setup: {
             addCodeManually: 'コードを手動で追加',
             button: '設定',

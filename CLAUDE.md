@@ -15,7 +15,7 @@ pnpm lint                     # eslint ./src only (lint:fix to fix)
 pnpm dev:generate-types       # after changing dev collections/globals
 pnpm dev:generate-importmap   # after adding/renaming components referenced by path string
 
-pnpm test                                        # jest, matches *int.spec.ts
+pnpm test                                        # jest, matches test/**/*.spec.ts
 pnpm test test/getSafeBackURL.int.spec.ts        # one file
 pnpm test -t "name"                              # by test name
 
@@ -33,13 +33,15 @@ CI runs lint, jest and e2e on pull requests. Creating a GitHub release publishes
 
 ### Session model
 
-A user logs in normally, then exchanges a code for a second cookie, `<cookiePrefix>-totp`: a JWT holding `userId` and `originalStrategy` (`src/setCookie.ts`). The plugin's auth strategy (`src/strategy.ts`) is placed **first** in the collection's strategies. It verifies that cookie, delegates to the original strategy, and returns the same user with `_strategy: 'totp'`. Everything else decides "verified" by checking `user._strategy` is `totp` (or `api-key`, which is exempt).
+A user logs in normally, then exchanges a code for a second cookie, `<cookiePrefix>-totp`: a JWT holding `userId`, `originalStrategy` and `enrollment`, an HMAC of the user's current secret (`src/setCookie.ts`, `src/utilities/enrollment.ts`). The plugin's auth strategy (`src/strategy.ts`) is placed **first** in the collection's strategies. It verifies that cookie, delegates to the original strategy, checks that `enrollment` still matches the stored secret, and returns the same user with `_strategy: 'totp'`. Everything else decides "verified" by checking `user._strategy` is `totp` (or `api-key`, which is exempt).
 
 Invariants to keep:
 
 - The cookie must never name the TOTP strategy as `originalStrategy`; it would recurse until the heap is exhausted. When the current strategy is already `totp`, use `resolveOriginalStrategy`.
 - The refresh hook only renews an existing valid cookie (`readTotpCookie`). Writing one otherwise would grant verified status without a code.
+- Removing or replacing a secret must end every session verified with it. That follows from `enrollment`, so every place that writes or trusts the cookie has to check it.
 - The endpoints must reject users of other auth collections, because secrets are looked up by `user.id` in `pluginOptions.collection` and IDs can collide.
+- Another user's TOTP is only touched after both `isAdministrator` and `findUpdatableUser`. Decide "is this me" on the ID of the document found, not on the one in the request: databases match some IDs case-insensitively.
 
 ### Config wiring (`src/index.ts`)
 
@@ -47,7 +49,7 @@ Invariants to keep:
 
 - `disabled: true` takes an early-return path that must keep the database schema the same: `totpSecret` and the `totp-attempts` collection stay registered, with no behaviour attached. Any new persisted field or collection has to be added to both paths.
 - `pluginOptions` is stored at `config.custom.totp`, where `totpAccess` reads it, since users can also apply `totpAccess` by hand.
-- `hasTotp` is a virtual field computed in `afterRead` from the hidden `totpSecret`. `totpSecret` is only read through `getTotpSecret`.
+- `hasTotp` is a virtual field computed in `afterRead` from the hidden `totpSecret`. `totpSecret` is only read through `getTotpSecret`, which throws when the read fails: returning `undefined` would make an enrolled user pass for one without TOTP.
 - `forceSetup` is enforced both in `totpAccess` and in the admin provider. During setup, only the user's own document stays readable (`allowOwnDocumentDuringSetup`), because `me` needs it.
 
 ### Admin UI

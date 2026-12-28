@@ -17,6 +17,7 @@ if (!process.env.ROOT_DIR) {
 }
 
 const autoRefresh = process.env.AUTO_REFRESH
+const administrator = process.env.ADMINISTRATOR
 
 // eslint-disable-next-line no-restricted-exports
 export default buildConfig({
@@ -49,6 +50,11 @@ export default buildConfig({
 			disableAccessWrapper: process.env.DISABLE_ACCESS_WRAPPER === '1',
 			forceWhiteBackgroundOnQrCode:
 				process.env.FORCE_WHITE_BACKGROUND_ON_QR_CODE === '1',
+			...(administrator
+				? {
+						canAdministrate: ({ user }) => user.email === administrator,
+					}
+				: {}),
 		}),
 	],
 	secret: process.env.PAYLOAD_SECRET || 'test-secret_key',

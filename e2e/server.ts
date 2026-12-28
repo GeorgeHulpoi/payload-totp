@@ -10,6 +10,8 @@ import { fileURLToPath } from 'url'
 
 /** The dev app's options. They reach `dev/payload.config.ts` as environment variables. */
 export interface ServerOptions {
+	/** Email of the user whom `canAdministrate` accepts. Left out, the option is not set. */
+	administrator?: string
 	adminRoute?: string
 	apiRoute?: string
 	autoRefresh?: boolean
@@ -61,6 +63,8 @@ export async function startServer(
 		env: {
 			...process.env,
 			ADMIN_ROUTE: adminRoute,
+			// Empty rather than unset: Next would then read a developer's own from `dev/.env`.
+			ADMINISTRATOR: options.administrator ?? '',
 			API_ROUTE: apiRoute,
 			AUTO_REFRESH: flag(options.autoRefresh),
 			DATABASE_URI: mongod.getUri(`payload-totp-${randomUUID()}`),

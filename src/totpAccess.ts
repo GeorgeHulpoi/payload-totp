@@ -2,6 +2,8 @@ import type { Access, BasePayload, Where } from 'payload'
 
 import type { UserWithTotp } from './types.js'
 
+import { getRequiredStep } from './utilities/getRequiredStep.js'
+
 export type TotpAccessOptions = {
 	/**
 	 * With `forceSetup`, a user who has not set TOTP up yet is denied everything. This keeps
@@ -45,29 +47,16 @@ export const totpAccess: (innerAccess?: Access, options?: TotpAccessOptions) => 
 			return innerAccess ? innerAccess(args) : true
 		}
 
-		// Verified with a code in this session, or authenticated by an API key, which TOTP
-		// does not apply to.
-		if (user._strategy === 'totp' || user._strategy === 'api-key') {
+		const requiredStep = getRequiredStep(pluginOptions, user)
+
+		if (!requiredStep) {
 			return innerAccess ? innerAccess(args) : true
 		}
 
-		// Enrolled, but this session has not entered a code yet.
-		if (user.hasTotp) {
-			return false
-		}
-
-		// Not enrolled. Without `forceSetup` that is up to the user, and a user of another auth
-		// collection cannot enroll at all. One whose collection is unknown is held back.
-		const otherCollection =
-			Boolean(user.collection) && user.collection !== pluginOptions.collection
-
-		if (!pluginOptions.forceSetup || otherCollection) {
-			return innerAccess ? innerAccess(args) : true
-		}
-
-		// Held back until TOTP is set up -- the setup endpoint writes the secret with access
-		// overridden -- except for their own document where that is allowed.
-		if (!options.allowOwnDocumentDuringSetup) {
+		// Held back until the code is entered or TOTP is set up -- the setup endpoint writes the
+		// secret with access overridden -- except for their own document during setup, where that
+		// is allowed.
+		if (requiredStep !== 'setup' || !options.allowOwnDocumentDuringSetup) {
 			return false
 		}
 

@@ -1,9 +1,11 @@
 import {
+	type APIRequestContext,
 	type Browser,
 	type BrowserContext,
 	expect,
 	type Page,
 	type Request,
+	request,
 } from '@playwright/test'
 
 import { ADMIN, DASHBOARD_URL, SETUP_URL, VERIFY_URL } from './helpers/constants'
@@ -23,6 +25,7 @@ export class App {
 
 	private readonly adminRoute: string
 	private server?: Server
+	private readonly sessions: APIRequestContext[] = []
 
 	constructor(private readonly options: ServerOptions) {
 		this.adminRoute = options.adminRoute ?? '/admin'
@@ -49,7 +52,12 @@ export class App {
 		return this.page.locator('dialog#remove-totp')
 	}
 
-	/** The plugin's field on the account page. */
+	/** The dialog that removes the TOTP of another user, whose ID ends the dialog's. */
+	get removeFromUserDialog() {
+		return this.page.locator('dialog[id^="remove-totp-"]')
+	}
+
+	/** The plugin's field on the account page, and on other users for administrators. */
 	get totpField() {
 		return this.page.locator('css=#totp-ui-field')
 	}
@@ -74,8 +82,17 @@ export class App {
 	}
 
 	async stop() {
+		await Promise.all(this.sessions.map((session) => session.dispose()))
 		await this.context?.close()
 		await this.server?.stop()
+	}
+
+	/** Another client of the API, with cookies of its own, for a user beside the page's. */
+	async newSession() {
+		const session = await request.newContext({ baseURL: this.baseURL })
+		this.sessions.push(session)
+
+		return session
 	}
 
 	/** Submits the form and leaves it to the caller to check where that leads. */
@@ -161,6 +178,12 @@ export class App {
 		await this.page.waitForURL(expectedURL)
 	}
 
+	/** Opens the edit view of a user. */
+	async openUser(id: string) {
+		await this.page.goto(`${this.adminRoute}/collections/users/${id}`)
+		await this.waitForForm()
+	}
+
 	async totpCookie() {
 		const cookies = await this.context.cookies()
 
@@ -168,7 +191,7 @@ export class App {
 	}
 
 	/** Payload's forms lose what is typed before they are ready, and say when they are. */
-	private async waitForForm() {
+	async waitForForm() {
 		await this.page.locator('form[data-form-ready="true"]').waitFor()
 	}
 }

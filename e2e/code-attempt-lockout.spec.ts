@@ -1,33 +1,12 @@
 import { expect } from '@playwright/test'
 
 import { test, useApp } from './fixtures'
-import { ADMIN, MESSAGES, VERIFY_URL } from './helpers/constants'
+import { ADMIN, MAX_LOGIN_ATTEMPTS, MESSAGES, VERIFY_URL } from './helpers/constants'
 import { okBody } from './helpers/okBody'
-import { generateCode, totpFor, typeCode } from './helpers/totp'
-
-/** Payload's default `maxLoginAttempts`, which the dev users collection keeps. */
-const MAX_LOGIN_ATTEMPTS = 5
+import { generateCode, typeCode, wrongCode } from './helpers/totp'
 
 const INCORRECT = { message: MESSAGES.incorrectCode, ok: false }
 const LOCKED = { message: MESSAGES.locked, ok: false }
-
-/** A code outside the steps the endpoints accept, now and for the next few minutes. */
-function wrongCode(totpSecret: string) {
-	const totp = totpFor(totpSecret)
-	const accepted = new Set<string>()
-
-	for (let step = -2; step <= 10; step++) {
-		accepted.add(totp.generate({ timestamp: Date.now() + step * 30_000 }))
-	}
-
-	let code = 0
-
-	while (accepted.has(code.toString().padStart(6, '0'))) {
-		code++
-	}
-
-	return code.toString().padStart(6, '0')
-}
 
 test.describe(
 	'code attempt lockout',

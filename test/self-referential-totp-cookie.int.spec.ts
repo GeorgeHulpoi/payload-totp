@@ -28,12 +28,17 @@ jest.mock('next/headers.js', () => ({
 
 import { setCookie } from '../src/setCookie'
 import { strategy } from '../src/strategy'
+import { getEnrollment } from '../src/utilities/enrollment'
 import { readTotpCookie } from '../src/utilities/readTotpCookie'
 import { resolveOriginalStrategy } from '../src/utilities/resolveOriginalStrategy'
 
 const SECRET = 'test-secret'
 const COOKIE_PREFIX = 'payload'
 const USER_ID = 'user-1'
+const TOTP_SECRET = 'JBSWY3DPEHPK3PXP'
+
+const enrollment = getEnrollment(TOTP_SECRET, SECRET)
+const findByID = async () => ({ totpSecret: TOTP_SECRET })
 
 const authConfig = { cookies: {}, tokenExpiration: 7200 }
 
@@ -71,7 +76,9 @@ function givenTotpCookie(originalStrategy: string, userId: number | string = USE
 		name === `${COOKIE_PREFIX}-totp`
 			? {
 					name,
-					value: jwt.sign({ originalStrategy, userId }, SECRET, { expiresIn: 7200 }),
+					value: jwt.sign({ enrollment, originalStrategy, userId }, SECRET, {
+						expiresIn: 7200,
+					}),
 				}
 			: undefined,
 	)
@@ -83,6 +90,7 @@ function buildArgs(authStrategies: AuthStrategy[]) {
 		payload: {
 			authStrategies,
 			config: { cookiePrefix: COOKIE_PREFIX },
+			findByID,
 			logger,
 			secret: SECRET,
 		},
@@ -134,6 +142,7 @@ describe('setCookie', () => {
 		await setCookie({
 			authConfig,
 			cookiePrefix: COOKIE_PREFIX,
+			enrollment,
 			secret: SECRET,
 			// A user re-running setup while still holding a valid TOTP cookie is
 			// authenticated through the TOTP strategy.
@@ -148,6 +157,7 @@ describe('setCookie', () => {
 		await setCookie({
 			authConfig,
 			cookiePrefix: COOKIE_PREFIX,
+			enrollment,
 			secret: SECRET,
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			user: { id: USER_ID, collection: 'users' } as any,
@@ -160,6 +170,7 @@ describe('setCookie', () => {
 		await setCookie({
 			authConfig,
 			cookiePrefix: COOKIE_PREFIX,
+			enrollment,
 			originalStrategy: 'local-jwt',
 			secret: SECRET,
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -180,6 +191,7 @@ describe('setCookie', () => {
 
 const payload = {
 	config: { cookiePrefix: COOKIE_PREFIX },
+	findByID,
 	secret: SECRET,
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 } as any
@@ -211,7 +223,10 @@ describe('readTotpCookie', () => {
 	test('rejects a cookie signed with another secret', async () => {
 		cookieStore.get.mockReturnValue({
 			name: `${COOKIE_PREFIX}-totp`,
-			value: jwt.sign({ originalStrategy: 'local-jwt', userId: USER_ID }, 'other-secret'),
+			value: jwt.sign(
+				{ enrollment, originalStrategy: 'local-jwt', userId: USER_ID },
+				'other-secret',
+			),
 		})
 
 		await expect(readTotpCookie({ payload, user })).resolves.toBeUndefined()

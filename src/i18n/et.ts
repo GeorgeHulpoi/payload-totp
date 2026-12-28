@@ -9,6 +9,11 @@ export const et: CustomTranslationsObject = {
         },
         fieldDescription:
             'Kasutage autentimise rakendust või brauseri laiendust kahefaktorilise autentimise koodide saamiseks, kui seda palutakse.',
+        removeFromUser: {
+            description:
+                'Kasutajalt {{user}} ei küsita enam koodi ning kahefaktorilise autentimise kasutamiseks peab ta autentimise rakenduse uuesti seadistama.',
+            title: 'Kahefaktorilise autentimise eemaldamine',
+        },
         setup: {
             addCodeManually: 'Lisa kood käsitsi',
             button: 'Seadista',

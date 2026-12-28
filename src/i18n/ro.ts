@@ -9,6 +9,11 @@ export const ro: CustomTranslationsObject = {
         },
         fieldDescription:
             'Folosiți o aplicație de autentificare sau extensie de browser pentru a obține coduri de autentificare cu două factori când vi se solicită.',
+        removeFromUser: {
+            description:
+                'Utilizatorului {{user}} nu i se va mai cere un cod și va trebui să își configureze din nou aplicația de autentificare pentru a folosi autentificarea cu două factori.',
+            title: 'Eliminare autentificare cu două factori',
+        },
         setup: {
             addCodeManually: 'Adăugați codul manual',
             button: 'Configurare',

@@ -9,6 +9,11 @@ export const da: CustomTranslationsObject = {
         },
         fieldDescription:
             'Brug en autentificeringsapp eller browserudvidelse til at få to-faktor autentificeringskoder, når du bliver bedt om det.',
+        removeFromUser: {
+            description:
+                '{{user}} vil ikke længere blive bedt om en kode og skal opsætte sin autentificeringsapp igen for at bruge to-faktor autentificering.',
+            title: 'Fjern To-Faktor Autentificering',
+        },
         setup: {
             addCodeManually: 'Tilføj kode manuelt',
             button: 'Opsæt',

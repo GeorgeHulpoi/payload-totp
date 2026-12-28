@@ -9,6 +9,11 @@ export const ko: CustomTranslationsObject = {
         },
         fieldDescription:
             '인증이 필요할 때 인증 앱이나 브라우저 확장 프로그램을 사용하여 2단계 인증 코드를 받으세요.',
+        removeFromUser: {
+            description:
+                '{{user}} 사용자에게 더 이상 코드를 요청하지 않으며, 2단계 인증을 사용하려면 인증 앱을 다시 설정해야 합니다.',
+            title: '2단계 인증 제거',
+        },
         setup: {
             addCodeManually: '수동으로 코드 추가',
             button: '설정',

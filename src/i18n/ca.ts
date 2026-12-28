@@ -9,6 +9,11 @@ export const ca: CustomTranslationsObject = {
         },
         fieldDescription:
             'Utilitza una aplicació d\'autenticació o una extensió del navegador per obtenir codis d\'autenticació de dos factors quan se\'t demani.',
+        removeFromUser: {
+            description:
+                'A {{user}} ja no se li demanarà cap codi i haurà de tornar a configurar la seva aplicació d\'autenticació per utilitzar l\'autenticació de dos factors.',
+            title: 'Eliminar l\'autenticació de dos factors',
+        },
         setup: {
             addCodeManually: 'Afegir codi manualment',
             button: 'Configurar',

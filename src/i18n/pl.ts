@@ -9,6 +9,11 @@ export const pl: CustomTranslationsObject = {
         },
         fieldDescription:
             'Użyj aplikacji uwierzytelniającej lub rozszerzenia przeglądarki, aby otrzymywać kody uwierzytelniania dwuetapowego gdy zostaniesz o to poproszony.',
+        removeFromUser: {
+            description:
+                'Użytkownik {{user}} nie będzie już proszony o kod i będzie musiał ponownie skonfigurować aplikację uwierzytelniającą, aby korzystać z uwierzytelniania dwuetapowego.',
+            title: 'Usuwanie uwierzytelniania dwuetapowego',
+        },
         setup: {
             addCodeManually: 'Dodaj kod ręcznie',
             button: 'Konfiguracja',

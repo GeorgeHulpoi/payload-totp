@@ -24,6 +24,7 @@ export const refreshTotpCookieAfterRefresh: CollectionAfterRefreshHook = async (
 	await setCookie({
 		authConfig: collection.auth,
 		cookiePrefix: req.payload.config.cookiePrefix,
+		enrollment: decoded.enrollment,
 		originalStrategy: decoded.originalStrategy,
 		secret: req.payload.secret,
 		user,

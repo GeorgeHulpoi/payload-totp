@@ -1,32 +1,52 @@
 import type { I18nClient } from '@payloadcms/translations'
-import type { TextFieldServerProps } from 'payload'
+import type { TextFieldServerProps, TypedUser } from 'payload'
 
 import type { CustomTranslationsKeys, CustomTranslationsObject } from '../../i18n/types.js'
 import type { PayloadTOTPConfig, UserWithTotp } from '../../types.js'
 
+import { findUpdatableUser } from '../../utilities/findUpdatableUser.js'
+import { getTotpSecret } from '../../utilities/getTotpSecret.js'
+import { isAdministrator } from '../../utilities/isAdministrator.js'
 import styles from './index.module.css'
 import Remove from './Remove.js'
+import RemoveFromUser from './RemoveFromUser.js'
 import Setup from './Setup.js'
 
 type Args = {
 	pluginOptions: PayloadTOTPConfig
 } & TextFieldServerProps
 
-export const TOTPField = (args: Args) => {
+export const TOTPField = async (args: Args) => {
 	const pluginOptions = args.pluginOptions
 	const i18n = args.i18n as I18nClient<CustomTranslationsObject, CustomTranslationsKeys>
 	const {
-		data: { id },
+		data: { id, email, username },
 		payload,
-		req: { url },
+		req,
 		user: _user,
 	} = args
 
 	const user = _user as unknown as UserWithTotp
 
-	if (!user || user.id !== id) {
+	if (!user) {
 		return null
 	}
+
+	const ownDocument = user.id === id
+
+	// On another user, only administrators see the field. On the create view there is no ID yet.
+	if (!ownDocument && !(id && (await isAdministrator({ pluginOptions, req })))) {
+		return null
+	}
+
+	const { collection } = pluginOptions
+	const hasTotp = ownDocument
+		? user.hasTotp
+		: Boolean(await getTotpSecret({ collection, payload, user: { id } as TypedUser }))
+
+	// The same check as the endpoint, so the button is not there when that would refuse.
+	const canRemoveFromUser =
+		!ownDocument && hasTotp && Boolean(await findUpdatableUser({ id, collection, req }))
 
 	return (
 		<div className={styles.root} id="totp-ui-field">
@@ -37,14 +57,14 @@ export const TOTPField = (args: Args) => {
 			<div className={styles.text}>
 				<label className="field-label">
 					{i18n.t('totpPlugin:authApp')}
-					{user.hasTotp && (
+					{hasTotp && (
 						<span className={styles.status}>{i18n.t('totpPlugin:configured')}</span>
 					)}
 				</label>
 				<span className={styles.description}>{i18n.t('totpPlugin:fieldDescription')}</span>
 			</div>
 			<div className={styles.action}>
-				{user.hasTotp && !pluginOptions.forceSetup && (
+				{ownDocument && hasTotp && !pluginOptions.forceSetup && (
 					<Remove
 						i18n={i18n}
 						payload={payload}
@@ -52,8 +72,21 @@ export const TOTPField = (args: Args) => {
 						user={user}
 					/>
 				)}
-				{!user.hasTotp && !pluginOptions.forceSetup && (
-					<Setup backUrl={url} i18n={i18n} payload={payload} />
+				{ownDocument && !hasTotp && !pluginOptions.forceSetup && (
+					<Setup backUrl={req.url} i18n={i18n} payload={payload} />
+				)}
+				{canRemoveFromUser && (
+					<RemoveFromUser
+						apiRoute={payload.config.routes.api}
+						description={i18n.t('totpPlugin:removeFromUser:description', {
+							user: email || username || id,
+						})}
+						errorMessage={i18n.t('error:unspecific')}
+						label={i18n.t('general:remove')}
+						serverURL={payload.config.serverURL}
+						title={i18n.t('totpPlugin:removeFromUser:title')}
+						userID={id}
+					/>
 				)}
 			</div>
 		</div>

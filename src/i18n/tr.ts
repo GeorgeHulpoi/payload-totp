@@ -9,6 +9,11 @@ export const tr: CustomTranslationsObject = {
         },
         fieldDescription:
             'İstendiğinde iki faktörlü kimlik doğrulama kodlarını almak için bir kimlik doğrulama uygulaması veya tarayıcı eklentisi kullanın.',
+        removeFromUser: {
+            description:
+                '{{user}} kullanıcısından artık kod istenmeyecek ve iki faktörlü kimlik doğrulamayı kullanmak için kimlik doğrulama uygulamasını yeniden kurması gerekecek.',
+            title: 'İki Faktörlü Kimlik Doğrulamayı Kaldır',
+        },
         setup: {
             addCodeManually: 'Kodu manuel olarak ekle',
             button: 'Kurulum',

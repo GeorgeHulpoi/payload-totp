@@ -9,6 +9,11 @@ export const hu: CustomTranslationsObject = {
         },
         fieldDescription:
             'Használjon hitelesítő alkalmazást vagy böngésző bővítményt kétfaktoros hitelesítési kódok beszerzéséhez amikor szükséges.',
+        removeFromUser: {
+            description:
+                'A rendszer a továbbiakban nem kér kódot {{user}} felhasználótól, akinek a kétfaktoros hitelesítés használatához újra be kell állítania a hitelesítő alkalmazását.',
+            title: 'Kétfaktoros hitelesítés eltávolítása',
+        },
         setup: {
             addCodeManually: 'Kód manuális hozzáadása',
             button: 'Beállítás',
