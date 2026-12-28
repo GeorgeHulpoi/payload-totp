@@ -153,20 +153,6 @@ They can't use it on themselves: removing your own TOTP still takes your own cod
 
 Before you turn it on:
 
-- Protect what the function relies on. If users can change their own `role`, they can make themselves administrators, so restrict it with field access:
-
-	```ts
-	{
-		name: 'role',
-		type: 'select',
-		access: {
-			create: ({ req: { user } }) => user?.role === 'admin',
-			update: ({ req: { user } }) => user?.role === 'admin',
-		},
-		options: ['admin', 'editor'],
-	}
-	```
-
 - Keep it cheap. It runs for every user document that someone else reads, because of `hasTotp`.
 - Without `forceSetup`, an administrator who has not set TOTP up needs only their password to remove everyone else's. Turn it on, or also check `user.hasTotp` in the function.
 - After a removal, only the password protects the account. With `forceSetup`, whoever logs in next, or is still logged in, sets TOTP up, so tell the user to do it right away.
