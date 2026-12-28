@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import jwt from 'jsonwebtoken'
 import { cookies } from 'next/headers.js'
@@ -10,6 +10,12 @@ import { isCurrentEnrollment } from './enrollment.js'
 
 type Args = {
 	payload: Payload
+	/**
+	 * The request to read the secret within, forwarded to the enrollment check. Pass it from a
+	 * hook inside an operation's transaction, so that read joins it instead of taking a second
+	 * pool connection. See GHSA-9qjh-q92h-hw4c.
+	 */
+	req?: PayloadRequest
 	user: AuthenticatedUser
 }
 
@@ -21,6 +27,7 @@ type Args = {
  */
 export async function readTotpCookie({
 	payload,
+	req,
 	user,
 }: Args): Promise<TotpTokenPayload | undefined> {
 	if (!user) {
@@ -58,7 +65,7 @@ export async function readTotpCookie({
 		return undefined
 	}
 
-	if (!enrollment || !(await isCurrentEnrollment({ enrollment, payload, user }))) {
+	if (!enrollment || !(await isCurrentEnrollment({ enrollment, payload, req, user }))) {
 		return undefined
 	}
 

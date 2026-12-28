@@ -38,7 +38,7 @@ const USER_ID = 'user-1'
 const TOTP_SECRET = 'JBSWY3DPEHPK3PXP'
 
 const enrollment = getEnrollment(TOTP_SECRET, SECRET)
-const findByID = async () => ({ totpSecret: TOTP_SECRET })
+const db = { findOne: async () => ({ totpSecret: TOTP_SECRET }) }
 
 const authConfig = { cookies: {}, tokenExpiration: 7200 }
 
@@ -90,7 +90,7 @@ function buildArgs(authStrategies: AuthStrategy[]) {
 		payload: {
 			authStrategies,
 			config: { cookiePrefix: COOKIE_PREFIX },
-			findByID,
+			db,
 			logger,
 			secret: SECRET,
 		},
@@ -191,7 +191,7 @@ describe('setCookie', () => {
 
 const payload = {
 	config: { cookiePrefix: COOKIE_PREFIX },
-	findByID,
+	db,
 	secret: SECRET,
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 } as any
