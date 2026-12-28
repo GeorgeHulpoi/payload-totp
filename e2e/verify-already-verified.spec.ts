@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 
 import { test, useApp } from './fixtures'
-import { DASHBOARD_URL } from './helpers/constants'
+import { DASHBOARD_URL, VERIFY_URL } from './helpers/constants'
 
 test.describe(
 	'verify view with an already-verified session',
@@ -28,9 +28,7 @@ test.describe(
 			await expect(app.page).toHaveURL(DASHBOARD_URL)
 		})
 
-		test('should send a session trusted by a surviving cookie back to the dashboard', async () => {
-			// A "remember this device" setup keeps the TOTP cookie across logins, so the
-			// second factor is already satisfied by the time the verify view renders.
+		test('should ask for a code when the cookie is from an earlier session', async () => {
 			await app.page.goto('/admin')
 			await app.logout()
 			await app.login()
@@ -39,8 +37,9 @@ test.describe(
 				{ name: 'payload-totp', url: app.baseURL, value: totpCookieValue },
 			])
 
-			await app.page.goto('/admin/verify-totp')
-			await expect(app.page).toHaveURL(DASHBOARD_URL)
+			await app.page.goto('/admin')
+			await expect(app.page).toHaveURL(VERIFY_URL)
+			await expect(app.codeInput).toBeVisible()
 		})
 	},
 )

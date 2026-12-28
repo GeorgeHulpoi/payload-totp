@@ -15,9 +15,9 @@ type Args = {
 
 /**
  * Reads the TOTP cookie of the current request, returning its payload only when it
- * can be trusted: signed with the current secret, issued for this user and the TOTP they
- * have now, and naming a strategy other than the TOTP strategy itself. Anything else yields
- * `undefined`.
+ * can be trusted: signed with the current secret, issued for this user, the session they are
+ * in and the TOTP they have now, and naming a strategy other than the TOTP strategy itself.
+ * Anything else yields `undefined`.
  */
 export async function readTotpCookie({
 	payload,
@@ -42,13 +42,19 @@ export async function readTotpCookie({
 		return undefined
 	}
 
-	const { enrollment, originalStrategy, userId } = decoded
+	const { enrollment, originalStrategy, sid, userId } = decoded
 
 	if (typeof userId !== 'number' && typeof userId !== 'string') {
 		return undefined
 	}
 
 	if (String(userId) !== String(user.id)) {
+		return undefined
+	}
+
+	// The strategy already refused the cookie of another session. The refresh hook would turn it
+	// into one for this session.
+	if (sid !== user._sid) {
 		return undefined
 	}
 
@@ -62,5 +68,5 @@ export async function readTotpCookie({
 		return undefined
 	}
 
-	return { enrollment, originalStrategy, userId }
+	return { enrollment, originalStrategy, sid, userId }
 }

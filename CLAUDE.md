@@ -33,13 +33,14 @@ CI runs lint, jest and e2e on pull requests. Creating a GitHub release publishes
 
 ### Session model
 
-A user logs in normally, then exchanges a code for a second cookie, `<cookiePrefix>-totp`: a JWT holding `userId`, `originalStrategy` and `enrollment`, an HMAC of the user's current secret (`src/setCookie.ts`, `src/utilities/enrollment.ts`). The plugin's auth strategy (`src/strategy.ts`) is placed **first** in the collection's strategies. It verifies that cookie, delegates to the original strategy, checks that `enrollment` still matches the stored secret, and returns the same user with `_strategy: 'totp'`. Everything else decides "verified" by checking `user._strategy` is `totp` (or `api-key`, which is exempt).
+A user logs in normally, then exchanges a code for a second cookie, `<cookiePrefix>-totp`: a JWT holding `userId`, `originalStrategy`, `sid`, the ID of the Payload session, and `enrollment`, an HMAC of the user's current secret (`src/setCookie.ts`, `src/utilities/enrollment.ts`). The plugin's auth strategy (`src/strategy.ts`) is placed **first** in the collection's strategies. It verifies that cookie, delegates to the original strategy, checks that `sid` is the session of the user it returned and that `enrollment` still matches the stored secret, and returns the same user with `_strategy: 'totp'`. Everything else decides "verified" by checking `user._strategy` is `totp` (or `api-key`, which is exempt).
 
 Invariants to keep:
 
 - The cookie must never name the TOTP strategy as `originalStrategy`; it would recurse until the heap is exhausted. When the current strategy is already `totp`, use `resolveOriginalStrategy`.
 - The refresh hook only renews an existing valid cookie (`readTotpCookie`). Writing one otherwise would grant verified status without a code.
 - Removing or replacing a secret must end every session verified with it. That follows from `enrollment`, so every place that writes or trusts the cookie has to check it.
+- A code verifies only the session it was entered in, so that logging out ends it. Both `strategy.ts` and `readTotpCookie` compare the cookie's `sid` with `user._sid`; with only the first, the refresh hook would turn the cookie of an ended session into one for the current session. `_sid` is `undefined` with `useSessions: false`, where there is no session to tie the cookie to.
 - The endpoints must reject users of other auth collections, because secrets are looked up by `user.id` in `pluginOptions.collection` and IDs can collide.
 - Another user's TOTP is only touched after both `isAdministrator` and `findUpdatableUser`. Decide "is this me" on the ID of the document found, not on the one in the request: databases match some IDs case-insensitively.
 

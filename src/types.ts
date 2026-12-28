@@ -34,8 +34,11 @@ export type PayloadTOTPConfig = {
  *
  * Payload 4 exports this same type under this same name and types `req.user` as it, so
  * once the peer dependency moves to 4.x this alias becomes a direct import.
+ *
+ * `_sid`, the ID of Payload's session, isn't typed by Payload at all. It is missing when the
+ * collection has `useSessions: false`, and from users of a strategy that has no sessions.
  */
-export type AuthenticatedUser = NonNullable<AuthStrategyResult['user']>
+export type AuthenticatedUser = { _sid?: string } & NonNullable<AuthStrategyResult['user']>
 
 export type UserWithTotp = {
 	hasTotp: boolean
@@ -45,5 +48,7 @@ export type TotpTokenPayload = {
 	/** Names the secret it was issued for, see `getEnrollment`. */
 	enrollment: string
 	originalStrategy: string
+	/** The session the code was entered in, `undefined` for a user without one. */
+	sid: string | undefined
 	userId: number | string
 }
