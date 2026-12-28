@@ -136,7 +136,6 @@ function buildPayload(maxLoginAttempts: number) {
 		collections: { users: collection },
 		config: { cookiePrefix: 'payload' },
 		db,
-		findByID: jest.fn(async () => ({ totpSecret: state.user.totpSecret })),
 		secret: 'test-secret',
 		update: jest.fn(async () => {
 			state.user.totpSecret = null
@@ -305,7 +304,11 @@ describe('verify-totp', () => {
 		}
 
 		expect(state.attempts).toBeNull()
-		expect(payload.db.findOne).not.toHaveBeenCalled()
+		// The attempts row is never even read. `getTotpSecret` also reads through `db.findOne`,
+		// on the users collection, so this must not forbid that one.
+		expect(payload.db.findOne).not.toHaveBeenCalledWith(
+			expect.objectContaining({ collection: 'totp-attempts' }),
+		)
 
 		const res = await (await handler(buildRequest(payload, correctCode()))).json()
 		expect(res).toEqual({ ok: true })

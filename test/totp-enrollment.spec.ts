@@ -47,8 +47,10 @@ const payload = {
 	authStrategies: [localJwt],
 	collections: { users: { config: collection } },
 	config: { cookiePrefix: 'payload' },
-	findByID: async (args: { collection: string }) =>
-		args.collection === 'users' ? { totpSecret } : {},
+	db: {
+		findOne: async ({ collection }: { collection: string }) =>
+			collection === 'users' ? { totpSecret } : {},
+	},
 	logger: { warn: jest.fn() },
 	secret: SIGNING_SECRET,
 	update: async ({ data }: { data: { totpSecret: string } }) => {

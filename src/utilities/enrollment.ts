@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import { createHmac } from 'crypto'
 
@@ -19,6 +19,8 @@ export const getEnrollment = (totpSecret: string, secret: string) =>
 type Args = {
 	enrollment: string | undefined
 	payload: Payload
+	/** The request to read within, forwarded to `getTotpSecret`. See GHSA-9qjh-q92h-hw4c. */
+	req?: PayloadRequest
 	user: AuthenticatedUser
 }
 
@@ -26,13 +28,18 @@ type Args = {
  * Whether `enrollment` names the secret the user has now. Once their TOTP is removed or set up
  * again it doesn't, which is what ends the sessions verified before that.
  */
-export async function isCurrentEnrollment({ enrollment, payload, user }: Args): Promise<boolean> {
+export async function isCurrentEnrollment({
+	enrollment,
+	payload,
+	req,
+	user,
+}: Args): Promise<boolean> {
 	// The user's own collection: one of another collection may have the same ID.
 	if (!enrollment || !user.collection) {
 		return false
 	}
 
-	const totpSecret = await getTotpSecret({ collection: user.collection, payload, user })
+	const totpSecret = await getTotpSecret({ collection: user.collection, payload, req, user })
 
 	return Boolean(totpSecret) && enrollment === getEnrollment(totpSecret!, payload.secret)
 }

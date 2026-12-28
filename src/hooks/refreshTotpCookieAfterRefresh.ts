@@ -15,7 +15,9 @@ export const refreshTotpCookieAfterRefresh: CollectionAfterRefreshHook = async (
 
 	// Only an existing, trustworthy cookie is refreshed. Writing one here for a user
 	// who never verified would grant TOTP-verified status without verification.
-	const decoded = await readTotpCookie({ payload: req.payload, user })
+	// `req` is passed so the enrollment read joins this refresh's transaction instead of
+	// taking a second pool connection, which deadlocks the pool. See GHSA-9qjh-q92h-hw4c.
+	const decoded = await readTotpCookie({ payload: req.payload, req, user })
 
 	if (!decoded) {
 		return
