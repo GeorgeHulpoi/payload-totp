@@ -22,7 +22,8 @@ jobs:
                   node-version: 24
                   registry-url: 'https://registry.npmjs.org'
                   package-manager-cache: false
-            - run: npm install -g npm@11
+            - run: npm install -g npm@11 # `pnpm publish` runs it; trusted publishing needs 11.5.1 or later
             - run: pnpm install --frozen-lockfile
             - run: pnpm build
-            - run: npm publish
+            # Not `npm publish`: it ignores the entry points in `publishConfig`.
+            - run: pnpm publish --no-git-checks

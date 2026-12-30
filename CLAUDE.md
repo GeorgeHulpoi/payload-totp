@@ -74,6 +74,6 @@ Components are referenced by path string (`payload-totp/rsc#TOTPSetup`) and must
 ## Conventions
 
 - Relative imports in `src/` need the `.js` extension (NodeNext ESM), including for `.ts`/`.tsx` files; Next imports too (`next/headers.js`).
-- `package.json` `exports` point to `src/`; `publishConfig` overrides them with `dist/` on publish. Change both when adding an entry point.
+- `package.json` `exports` point to `src/`; `publishConfig` overrides them with `dist/` on publish. Change both when adding an entry point. Only pnpm applies that override, so publish with `pnpm publish`: `npm publish` ships the `src/` paths, which are not in the package.
 - A new translation key goes in `src/i18n/types.ts` and every language file. `prompts/translate-i18n.md` describes the translation process; a new language must also be registered in `src/i18n/index.ts`.
 - User-facing options and behaviour are documented in `README.md`; update it with the change.
